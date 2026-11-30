@@ -54,6 +54,17 @@ export const useCreatorCreative = (id, enabled) =>
     enabled,
   });
 
+// Lấy chi tiết Creative theo yêu cầu (vd. bấm copy prompt ở danh sách), dùng chung cache với useCreatorCreative
+export const useFetchCreatorCreative = () => {
+  const queryClient = useQueryClient();
+  return (id) =>
+    queryClient.fetchQuery({
+      queryKey: [...CREATOR_KEYS.creatives, 'detail', String(id)],
+      queryFn: () => creatorApi.getCreative(id),
+      staleTime: 30_000,
+    });
+};
+
 // Đổi trạng thái Creative -> tải lại danh sách và hồ sơ (creative_count)
 const useCreativeMutation = (mutationFn) => {
   const queryClient = useQueryClient();

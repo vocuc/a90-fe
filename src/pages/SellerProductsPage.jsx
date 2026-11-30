@@ -5,7 +5,13 @@ import Icon from '../components/common/Icon';
 import CoverImage from '../components/common/CoverImage';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import { PAUSABLE, PUBLISHABLE, STATUS_BADGE, VISIBILITY_BADGE } from '../components/creative/creativeStatus';
-import { useCreatorCreatives, useCreatorProfile, usePauseCreative, usePublishCreative } from '../hooks/creatorQueries';
+import {
+  useCreatorCreatives,
+  useCreatorProfile,
+  useFetchCreatorCreative,
+  usePauseCreative,
+  usePublishCreative,
+} from '../hooks/creatorQueries';
 import useHorizontalScroll from '../hooks/useHorizontalScroll';
 import { formatCount } from '../utils/format';
 import { hashtagSlug } from '../utils/hashtag';
@@ -43,6 +49,48 @@ function sortByCreativeGroup(items) {
   const none = map.get(NO_GROUP) ?? [];
   map.delete(NO_GROUP);
   return [...[...map.values()].flat(), ...none];
+}
+
+// Danh sách không có prompt -> bấm mới lấy chi tiết (config.full_prompt_template = prompt cuối đã gộp Template)
+function CopyPromptButton({ id }) {
+  const fetchCreative = useFetchCreatorCreative();
+  const [state, setState] = useState('idle'); // idle | loading | copied | empty | error
+  const copy = async () => {
+    setState('loading');
+    try {
+      const detail = await fetchCreative(id);
+      const prompt = (detail?.config?.full_prompt_template ?? detail?.config?.prompt_template ?? '').trim();
+      if (!prompt) {
+        setState('empty');
+      } else {
+        await navigator.clipboard.writeText(prompt);
+        setState('copied');
+      }
+    } catch {
+      setState('error');
+    }
+    setTimeout(() => setState('idle'), 1500);
+  };
+  const view = {
+    idle: { icon: 'content_copy', title: 'Copy prompt' },
+    loading: { icon: 'progress_activity', title: 'Đang lấy prompt…' },
+    copied: { icon: 'check', title: 'Đã copy prompt' },
+    empty: { icon: 'info', title: 'Creative chưa có prompt' },
+    error: { icon: 'error', title: 'Không copy được prompt' },
+  }[state];
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      disabled={state === 'loading'}
+      title={view.title}
+      aria-label={view.title}
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant/50 text-on-surface hover:border-primary hover:text-primary disabled:opacity-50"
+    >
+      <Icon name={view.icon} className={`text-sm ${state === 'loading' ? 'animate-spin' : ''}`} />
+    </button>
+  );
 }
 
 function ProductCard({ creative }) {
@@ -129,22 +177,25 @@ function ProductCard({ creative }) {
 
       {(canPublish || PAUSABLE.includes(status)) && (
         <div className="space-y-2 px-2.5 pb-2.5">
-          <button
-            type="button"
-            onClick={run}
-            disabled={action.isPending}
-            className={`flex h-8 w-full items-center justify-center gap-1 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${
-              canPublish
-                ? 'bg-primary-container text-on-primary hover:bg-primary'
-                : 'border border-outline-variant/50 text-on-surface hover:border-error hover:text-error'
-            }`}
-          >
-            <Icon
-              name={action.isPending ? 'progress_activity' : canPublish ? 'rocket_launch' : 'pause_circle'}
-              className={`text-sm ${action.isPending ? 'animate-spin' : ''}`}
-            />
-            {!canPublish ? 'Tạm dừng' : status === 'paused' ? 'Đăng bán lại' : 'Đăng bán'}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={run}
+              disabled={action.isPending}
+              className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${
+                canPublish
+                  ? 'bg-primary-container text-on-primary hover:bg-primary'
+                  : 'border border-outline-variant/50 text-on-surface hover:border-error hover:text-error'
+              }`}
+            >
+              <Icon
+                name={action.isPending ? 'progress_activity' : canPublish ? 'rocket_launch' : 'pause_circle'}
+                className={`text-sm ${action.isPending ? 'animate-spin' : ''}`}
+              />
+              {!canPublish ? 'Tạm dừng' : status === 'paused' ? 'Đăng bán lại' : 'Đăng bán'}
+            </button>
+            <CopyPromptButton id={id} />
+          </div>
           {error && (
             <div role="alert" className="rounded-lg bg-error-container/60 px-2.5 py-2 text-[11px] text-on-error-container">
               <p className="flex items-start gap-1 font-semibold">
