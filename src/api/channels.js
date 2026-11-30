@@ -176,7 +176,10 @@ export const getPlanJob = (id) => client.get(`/creator/channels/${id}/plan-job`)
 export const startPlanJob = (id, note, planId = null) =>
   client.post(`/creator/channels/${id}/plan-jobs`, { note: note?.trim() || null, plan_id: planId || undefined }).then(({ data }) => data);
 
-export const isPlanJobRunning = (job) => job?.status === 'queued' || job?.status === 'processing';
+/** Huỷ lượt đang chờ / đang chạy (worker kẹt) để bấm Lập kế hoạch lại. */
+export const cancelPlanJob = (id) => client.post(`/creator/channels/${id}/plan-job/cancel`).then(({ data }) => data);
+
+export const isPlanJobRunning =(job) => job?.status === 'queued' || job?.status === 'processing';
 
 export const getPlan = (id, planId) => client.get(`/creator/channels/${id}/plans/${planId}`).then(({ data }) => data);
 

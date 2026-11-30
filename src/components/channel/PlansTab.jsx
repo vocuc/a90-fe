@@ -9,6 +9,7 @@ import { useConfirm } from '../common/ConfirmDialog';
 import {
   CHANNEL_KEYS,
   cancelPlanItem,
+  cancelPlanJob,
   decidePlan,
   deletePlan,
   getPlan,
@@ -633,8 +634,38 @@ function DeletePlanButton({ channelId, plan }) {
   );
 }
 
+/** Huỷ lượt đang chờ / đang chạy (worker kẹt, chờ lâu) -> nút Lập kế hoạch bấm lại được. */
+function CancelPlanJobButton({ channelId }) {
+  const queryClient = useQueryClient();
+  const { confirm, alert } = useConfirm();
+  const cancel = useMutation({
+    mutationFn: () => cancelPlanJob(channelId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.planJob(channelId) }),
+    onError: (err) => alert(err?.message || 'Không huỷ được lượt, vui lòng thử lại.'),
+  });
+
+  return (
+    <button
+      type="button"
+      disabled={cancel.isPending}
+      onClick={async () => {
+        if (
+          await confirm('Huỷ lượt này? Dùng khi worker bị kẹt hoặc chờ quá lâu. Huỷ xong bạn có thể bấm Lập kế hoạch lại.', {
+            confirmLabel: 'Huỷ lượt',
+            danger: true,
+          })
+        )
+          cancel.mutate();
+      }}
+      className="shrink-0 rounded-lg border border-current/30 px-2 py-0.5 font-bold hover:bg-white/60 disabled:opacity-50"
+    >
+      {cancel.isPending ? 'Đang huỷ...' : 'Huỷ lượt'}
+    </button>
+  );
+}
+
 /** Trạng thái lượt lập kế hoạch gần nhất: chỉ hiện khi đang chạy hoặc lỗi (xong thì ẩn, kỳ mới đã ở danh sách bên dưới). */
-function PlanJobStatus({ job, planExists, onOpenPlan }) {
+function PlanJobStatus({ channelId, job, planExists, onOpenPlan }) {
   // superseded: việc "Tạo bổ sung" của kỳ đã huỷ, không còn giao worker
   if (!job || job.status === 'completed' || job.status === 'superseded') return null;
   const running = isPlanJobRunning(job);
@@ -656,6 +687,7 @@ function PlanJobStatus({ job, planExists, onOpenPlan }) {
       <p className="flex items-center gap-2 font-semibold">
         <Icon name={running ? 'progress_activity' : job.status === 'completed' ? 'check_circle' : 'error'} className={`text-base ${running ? 'animate-spin' : ''}`} />
         <span className="flex-1">{head}</span>
+        {running && <CancelPlanJobButton channelId={channelId} />}
         {job.status === 'completed' && job.result?.plan_id && planExists && (
           <button type="button" onClick={() => onOpenPlan(job.result.plan_id)} className="shrink-0 font-bold underline">
             Xem kỳ
@@ -728,6 +760,7 @@ export default function PlansTab({ channel }) {
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">Kỳ trước đang chờ duyệt: duyệt hoặc huỷ kỳ đó rồi mới lập kỳ mới.</p>
       )}
       <PlanJobStatus
+        channelId={channel.id}
         job={job}
         planExists={!!data?.some((p) => p.id === job?.result?.plan_id)}
         onOpenPlan={(id) => {
