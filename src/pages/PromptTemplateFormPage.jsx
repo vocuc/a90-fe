@@ -25,7 +25,7 @@ import { useCreatorProfile, usePromptTemplate, useSavePromptTemplate } from '../
  * Prompt Template = các block ghép lại; Creative chọn Template thì prompt cuối = Template + prompt riêng của Creative.
  */
 
-function BlockCard({ block, index, count, onChange, onRemove, onMove, onTogglePin }) {
+function BlockCard({ block, index, count, onChange, onRemove, onMove, onTogglePin, pinDisabled }) {
   // Ô nội dung tự cao theo nội dung (tối thiểu rows=5), không cần kéo giãn tay
   const contentRef = useRef(null);
   useLayoutEffect(() => {
@@ -62,10 +62,11 @@ function BlockCard({ block, index, count, onChange, onRemove, onMove, onTogglePi
         <button
           type="button"
           onClick={onTogglePin}
+          disabled={pinDisabled}
           aria-pressed={!!block.pinned}
           aria-label={block.pinned ? 'Bỏ ghim block' : 'Ghim block xuống cuối prompt'}
           title={block.pinned ? 'Bỏ ghim' : 'Ghim xuống cuối: đứng sau prompt riêng của Creative (chỉ 1 block)'}
-          className={`flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-surface-container ${
+          className={`flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-surface-container disabled:opacity-50 ${
             block.pinned ? 'bg-primary-fixed text-primary' : 'text-outline hover:text-on-surface'
           }`}
         >
@@ -176,7 +177,23 @@ function Editor({ loaded }) {
 
   const setBlocks = (fn) => setState((s) => ({ ...s, blocks: fn(s.blocks) }));
   // Chỉ ghim được 1 block: ghim block này thì bỏ ghim block khác
-  const togglePin = (id) => setBlocks((list) => list.map((b) => ({ ...b, pinned: b._id === id ? !b.pinned : false })));
+  // Template đã có: bấm ghim lưu luôn (kèm các thay đổi khác đang có trên form), không rời trang; lỗi thì trả lại ghim cũ
+  const togglePin = (id) => {
+    const prevPinned = Object.fromEntries(state.blocks.map((b) => [b._id, !!b.pinned]));
+    const blocks = state.blocks.map((b) => ({ ...b, pinned: b._id === id ? !b.pinned : false }));
+    setBlocks(() => blocks);
+    if (!loaded?.id) return;
+    save.mutate(
+      { id: loaded.id, body: toTemplateBody({ ...state, blocks }) },
+      {
+        onSuccess: () => setErrors([]),
+        onError: (err) => {
+          setBlocks((list) => list.map((b) => ({ ...b, pinned: prevPinned[b._id] ?? false })));
+          setErrors(err.errors ? [...new Set(Object.values(err.errors).flat())] : [err.message]);
+        },
+      },
+    );
+  };
   const addBlock = () => setBlocks((list) => [...list, createBlock()]);
   const moveBlock = (from, to) =>
     setBlocks((list) => {
@@ -265,6 +282,7 @@ function Editor({ loaded }) {
               onRemove={() => setBlocks((list) => list.filter((b) => b._id !== block._id))}
               onMove={(to) => moveBlock(i, to)}
               onTogglePin={() => togglePin(block._id)}
+              pinDisabled={save.isPending}
             />
           ))}
           <button
