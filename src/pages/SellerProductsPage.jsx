@@ -197,10 +197,11 @@ function ProductCard({ creative }) {
           ) : (
             <span className="flex-1" />
           )}
-          {/* Lịch sử tạo ảnh lọc theo creative này; state mang tên + ảnh để ô lọc hiện đúng cả khi creative chưa đăng bán */}
+          {/* Lịch sử tạo ảnh lọc theo creative này, mở tab mới */}
           <Link
             to={`/account/history?creative=${id}`}
-            state={{ creative: { id, title, cover_url } }}
+            target="_blank"
+            rel="noopener"
             title="Lịch sử tạo ảnh của creative này"
             aria-label="Lịch sử tạo ảnh của creative này"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant/50 text-on-surface hover:border-primary hover:text-primary"

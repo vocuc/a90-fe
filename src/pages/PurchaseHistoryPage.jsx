@@ -16,6 +16,7 @@ import {
   useRetryFromHistory,
 } from '../hooks/generationQueries';
 import ChannelFilter, { CHANNEL_FILTER, readChannelFilter } from '../components/channel/ChannelFilter';
+import { useCreatorCreative } from '../hooks/creatorQueries';
 
 // Khớp GenerationStatus của backend
 const STATUS = {
@@ -384,14 +385,13 @@ function FilterPicker({ label, allLabel, icon, value, options, onChange }) {
 /** Lọc theo creative / sản phẩm (kèm ảnh): creative đang bán của chính shop, mọi sản phẩm đang hoạt động của mình. Không có sản phẩm thì ẩn ô sản phẩm. */
 function HistoryFilters({ creativeId, productId, onChange }) {
   const { data } = useGenerationFilters();
-  const location = useLocation();
   const creatives = data?.creatives ?? [];
-  // Vào từ Quản lý Creative (?creative=id) với creative nháp / tạm dừng: không có trong danh sách lọc -> thêm 1 dòng cho creative đó
-  const linked = location.state?.creative;
+  // Vào từ Quản lý Creative (?creative=id) với creative nháp / tạm dừng: không có trong danh sách lọc -> lấy tên + ảnh creative đó
+  const missing = !!data && !!creativeId && !creatives.some((c) => String(c.id) === String(creativeId));
+  const { data: linked } = useCreatorCreative(creativeId, missing);
   const creativeOptions = creatives.map((c) => ({ value: c.id, label: c.title, image: c.cover_url }));
-  if (creativeId && !creatives.some((c) => String(c.id) === String(creativeId))) {
-    const own = linked && String(linked.id) === String(creativeId);
-    creativeOptions.unshift({ value: creativeId, label: own ? linked.title : `Creative #${creativeId}`, image: own ? linked.cover_url : null });
+  if (missing) {
+    creativeOptions.unshift({ value: creativeId, label: linked?.title ?? `Creative #${creativeId}`, image: linked?.cover_url ?? null });
   }
   const products = data?.products ?? [];
   const filtered = creativeId || productId;
