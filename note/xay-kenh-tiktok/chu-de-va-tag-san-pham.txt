@@ -140,10 +140,10 @@ Không đọc ảnh, không gọi thumbs cho Top N.
 
 Riêng Top N:
 1. Chủ đề -> tags lọc (vd "Đi chúc Tết" -> dip=tet; "Đi làm cả ngày không đau chân" -> dip=di_lam, got=bet,thap).
-2. GET products theo tags. < 4 sản phẩm -> nới (bỏ tham số hẹp: got, phong_cach, mau; giữ dip), tối đa 2 lần; vẫn
+2. GET products theo tags. < 6 sản phẩm -> nới (bỏ tham số hẹp: got, phong_cach, mau; giữ dip), tối đa 2 lần; vẫn
    thiếu -> đổi chủ đề; vẫn thiếu -> bỏ Top N ở slot đó, báo "còn X sản phẩm chưa gắn tag, chạy /gan-tag-san-pham".
-3. Chọn N = 4-7 sản phẩm KHÁC NHAU: ưu tiên used thấp / lâu chưa dùng, khớp nhiều tag chủ đề hơn.
-   Ảnh đầu (4 ảnh khi N = 4-5, 6 ảnh khi N >= 6) ghép bìa -> chọn khác kieu / mau.
+3. Chọn N = 6-8 sản phẩm KHÁC NHAU (mỗi sản phẩm 1 ảnh): ưu tiên used thấp / lâu chưa dùng, khớp nhiều tag chủ đề hơn.
+   6 ảnh đầu ghép bìa -> chọn khác kieu / mau.
 4. Ảnh = ref A51 trả về (không chọn, không xem ảnh).
 5. #1 = hợp chủ đề nhất. Chữ ảnh "#k <label>, <lý do 2-4 từ theo tag khớp chủ đề>". Hook "Top N đôi ..." N = số ảnh.
 

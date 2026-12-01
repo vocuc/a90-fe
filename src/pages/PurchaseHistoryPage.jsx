@@ -384,7 +384,15 @@ function FilterPicker({ label, allLabel, icon, value, options, onChange }) {
 /** Lọc theo creative / sản phẩm (kèm ảnh): creative đang bán của chính shop, mọi sản phẩm đang hoạt động của mình. Không có sản phẩm thì ẩn ô sản phẩm. */
 function HistoryFilters({ creativeId, productId, onChange }) {
   const { data } = useGenerationFilters();
+  const location = useLocation();
   const creatives = data?.creatives ?? [];
+  // Vào từ Quản lý Creative (?creative=id) với creative nháp / tạm dừng: không có trong danh sách lọc -> thêm 1 dòng cho creative đó
+  const linked = location.state?.creative;
+  const creativeOptions = creatives.map((c) => ({ value: c.id, label: c.title, image: c.cover_url }));
+  if (creativeId && !creatives.some((c) => String(c.id) === String(creativeId))) {
+    const own = linked && String(linked.id) === String(creativeId);
+    creativeOptions.unshift({ value: creativeId, label: own ? linked.title : `Creative #${creativeId}`, image: own ? linked.cover_url : null });
+  }
   const products = data?.products ?? [];
   const filtered = creativeId || productId;
   if (!creatives.length && !products.length && !filtered) return null;
@@ -396,7 +404,7 @@ function HistoryFilters({ creativeId, productId, onChange }) {
         allLabel="Tất cả creative"
         icon="palette"
         value={creativeId}
-        options={creatives.map((c) => ({ value: c.id, label: c.title, image: c.cover_url }))}
+        options={creativeOptions}
         onChange={(v) => onChange('creative', v)}
       />
       {(products.length > 0 || productId) && (

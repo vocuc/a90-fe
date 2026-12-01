@@ -29,7 +29,7 @@ key (giữ key cũ)   Tên hiển thị                 Worker              Lệ
 -----------------  ---------------------------  ------------------  ------------------------------------------------
 text_slides (MỚI)  Ảnh sản phẩm + chữ           content-worker      1-8 ảnh sản phẩm có sẵn (theo tag như Top N), chữ
                                                 (anh_thuong)        từng slide có / không, hook ở slide 1. Không bìa ghép.
-top_n              Ảnh sản phẩm + bìa ghép      content-worker      4-7 ảnh, hook bìa, chữ từng slide TỰ DO (bỏ bắt buộc
+top_n              Ảnh sản phẩm + bìa ghép      content-worker      6-8 ảnh, hook bìa, chữ từng slide TỰ DO (bỏ bắt buộc
                                                 (top_n)             "#k"? -> CẦN CHỐT, mục 9). Bìa ghép worker tự dựng.
 unboxing           Lô ảnh tự động, không chữ    worker tạo ảnh      1 sản phẩm + tiêu đề (tiêu đề = hook).
 lookbook           Lô phối đồ                   worker phối đồ v2   Hook bìa, 1-5 hashtag OOTD, số ảnh 3-9, NHÃN ẢNH TUỲ

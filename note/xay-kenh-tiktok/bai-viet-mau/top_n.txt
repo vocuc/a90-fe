@@ -5,12 +5,12 @@ Ngày: 2026-11-21. Đặc tả việc lệnh /lap-ke-hoach phải làm cho loạ
 Quy tắc chung (caption, hashtag, chữ trên ảnh, không trùng...): bai-viet-mau/README.txt. Định nghĩa trong code:
 D:\OSPanel\home\a90.local\app\Support\PostSamples.php (key không được đổi).
 TRẠNG THÁI: ĐÃ LÀM (2026-11-21): lệnh gửi N ảnh xếp hạng, content-worker dựng bìa ghép + in chữ (worker-content.txt).
-Chỉ bài ảnh (bỏ video). Lệnh KHÔNG gửi ảnh bìa; N = số ảnh gửi (4-7, bỏ Top 3 từ 2026-11-21).
-Bìa ghép (chốt 2026-11-21): N = 4-5 -> 4 ảnh đầu (2x2); N >= 6 -> 6 ảnh đầu (2x3).
+Chỉ bài ảnh (bỏ video). Lệnh KHÔNG gửi ảnh bìa; N = số ảnh gửi = số sản phẩm, mỗi sản phẩm 1 ảnh (6-8 từ 2026-12-01; trước đó 4-7).
+Bìa ghép (chốt 2026-11-21): 6 ảnh đầu (2x3) (N = 4-5 ghép 4 ảnh chỉ còn cho bài cũ).
 
 1. THÔNG TIN
 ----------------------------------------
-Nhóm: Ảnh sản phẩm   Mục tiêu: Lưu bài   Định dạng: Ảnh, video   Số slide: 4-8
+Nhóm: Ảnh sản phẩm   Mục tiêu: Lưu bài   Định dạng: Ảnh, video   Số slide: 7-9 (bìa + 6-8)
 Nguồn ảnh: Ảnh có sẵn của shop (context.images: ảnh sản phẩm kind=product, ảnh phối đồ kind=outfit), lệnh chọn theo ref.
 Cùng 1 sản phẩm: Không bắt buộc
 Dùng khi: Có >= 3 mẫu hợp 1 tiêu chí (dịp, kiểu, tầm giá).
@@ -40,9 +40,9 @@ Ví dụ:
 6. CÁC BƯỚC LỆNH LÀM (cập nhật 2026-11-21: không xem ảnh, chu-de-va-tag-san-pham.txt)
 ----------------------------------------
 1. Chọn CHỦ ĐỀ có sẵn của kênh (topic_id), hook "Top N đôi ..." theo chủ đề.
-2. kehoach.py products <id-kênh> <tag của chủ đề> -> sản phẩm đã gắn tag {id, label, tags, used, ref}. < 4 -> nới bộ lọc
+2. kehoach.py products <id-kênh> <tag của chủ đề> -> sản phẩm đã gắn tag {id, label, tags, used, ref}. < 6 -> nới bộ lọc
    (giữ dip) tối đa 2 lần -> đổi chủ đề -> bỏ Top N, nhắc /gan-tag-san-pham.
-3. Chọn N = 4-7 sản phẩm khác nhau (used thấp, khớp nhiều tag chủ đề), ảnh đầu khác kiểu / màu cho bìa ghép; ảnh =
+3. Chọn N = 6-8 sản phẩm khác nhau (mỗi sản phẩm 1 ảnh) (used thấp, khớp nhiều tag chủ đề), ảnh đầu khác kiểu / màu cho bìa ghép; ảnh =
    ref A51 trả. Chữ "#k <label>, <lý do 2-4 từ>". Không gửi ảnh bìa (content-worker dựng).
 
 7. BACKEND KIỂM TRA (bài sai bị trả về rejected)
