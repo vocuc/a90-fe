@@ -1,6 +1,6 @@
 import useSeo from '../hooks/useSeo';
-import { Link } from 'react-router-dom';
 import Icon from '../components/common/Icon';
+import BackButton from '../components/common/BackButton';
 
 // backTo: đường dẫn nút quay lại trên thanh tiêu đề (trang con)
 export default function PlaceholderPage({ title, icon = 'construction', backTo }) {
@@ -9,13 +9,7 @@ export default function PlaceholderPage({ title, icon = 'construction', backTo }
     <>
       {backTo && (
         <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-          <Link
-            to={backTo}
-            aria-label="Quay lại"
-            className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
-          >
-            <Icon name="arrow_back" />
-          </Link>
+          <BackButton fallback={backTo} label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
           <h1 className="text-base font-bold text-on-surface">{title}</h1>
         </header>
       )}

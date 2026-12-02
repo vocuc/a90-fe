@@ -2,6 +2,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { useQuery } from '@tanstack/react-query';
 import useSeo from '../hooks/useSeo';
 import Icon from '../components/common/Icon';
+import BackButton from '../components/common/BackButton';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import { useCreatorProfile } from '../hooks/creatorQueries';
 import { CHANNEL_KEYS, MISSING_LABELS, getChannel, listChannels } from '../api/channels';
@@ -83,11 +84,8 @@ export default function ChannelPage() {
   );
 }
 
-const BackLink = ({ to = '/tools', label = 'Quay lại Công cụ' }) => (
-  <Link to={to} aria-label={label} className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container">
-    <Icon name="arrow_back" />
-  </Link>
-);
+// Về trang trước; mở thẳng link thì sang `to`
+const BackLink = ({ to = '/tools', label = 'Quay lại' }) => <BackButton fallback={to} label={label} />;
 
 function ChannelList({ items, canCreate, max }) {
   return (

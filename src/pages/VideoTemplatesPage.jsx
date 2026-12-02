@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback'
 import { useConfirm } from '../components/common/ConfirmDialog';
 import { useCreatorProfile } from '../hooks/creatorQueries';
 import { VIDEO_TEMPLATE_KEYS, deleteVideoTemplate, listVideoTemplates, setVideoTemplateEnabled } from '../api/videoTemplates';
+import BackButton from '../components/common/BackButton';
 
 const PAGE_SIZE = 20;
 
@@ -173,9 +174,7 @@ export default function VideoTemplatesPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link to="/tools" aria-label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container">
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
         <h1 className="flex-1 text-base font-bold text-on-surface">Quản lý video template</h1>
         {hasProfile && <span className="mr-2">{addButton}</span>}
       </header>

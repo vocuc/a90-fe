@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
-import Icon from '../components/common/Icon';
 import { ErrorState, Skeleton } from '../components/common/Feedback';
 import { FormAlert, SubmitButton, TextField } from '../components/common/Form';
 import { useCreatorProfile } from '../hooks/creatorQueries';
@@ -15,6 +14,7 @@ import {
   isTikTokUrl,
   updateVideoTemplate,
 } from '../api/videoTemplates';
+import BackButton from '../components/common/BackButton';
 
 const validate = ({ name, videoUrl, imageCount }) => {
   const errors = {};
@@ -85,13 +85,7 @@ export default function VideoTemplateFormPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link
-          to="/seller/video-templates"
-          aria-label="Quay lại"
-          className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
-        >
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/seller/video-templates" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
         <h1 className="flex-1 text-base font-bold text-on-surface">{title}</h1>
       </header>
 

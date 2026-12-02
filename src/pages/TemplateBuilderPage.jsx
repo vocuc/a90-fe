@@ -33,6 +33,7 @@ import {
   validateTemplate,
 } from '../components/template/templateSchema';
 import { useConfirm } from '../components/common/ConfirmDialog';
+import BackButton from '../components/common/BackButton';
 
 /*
  * /seller/creatives/new (tạo) và /seller/creatives/:id/edit (sửa): Creator thiết kế form người mua + Prompt Template.
@@ -399,13 +400,7 @@ function Builder({ creative: loaded }) {
     <div className="min-h-screen bg-surface-container-low">
       <header className="sticky top-0 z-40 border-b border-outline-variant/40 bg-surface-container-lowest/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2">
-          <Link
-            to="/seller/creatives"
-            aria-label="Về danh sách Creative"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container"
-          >
-            <Icon name="arrow_back" />
-          </Link>
+          <BackButton fallback="/seller/creatives" label="Về danh sách Creative" className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container" />
           <div className="min-w-0 flex-1">
             <p className="truncate px-2 text-sm font-bold text-on-surface">{template.title?.trim() || 'Tạo và chỉnh sửa Creative'}</p>
             <p className="px-2 text-[10px] text-outline">

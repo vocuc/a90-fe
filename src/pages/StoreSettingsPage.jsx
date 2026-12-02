@@ -1,11 +1,11 @@
 import useSeo from '../hooks/useSeo';
-import { Link } from 'react-router-dom';
 import Icon from '../components/common/Icon';
 import { ErrorState, Skeleton } from '../components/common/Feedback';
 import ShopInfoForm from '../components/store/ShopInfoForm';
 import ShopImages from '../components/store/ShopImages';
 import GhnSettings from '../components/store/GhnSettings';
 import { useCreatorProfile } from '../hooks/creatorQueries';
+import BackButton from '../components/common/BackButton';
 
 function Section({ title, subtitle, children }) {
   return (
@@ -26,9 +26,7 @@ export default function StoreSettingsPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link to="/tools" aria-label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container">
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
         <h1 className="text-base font-bold text-on-surface">{hasProfile ? 'Cấu hình cửa hàng' : 'Tạo cửa hàng'}</h1>
       </header>
 

@@ -14,6 +14,7 @@ import {
   regenerateWorkerToken,
   renameWorker,
 } from '../api/workers';
+import BackButton from '../components/common/BackButton';
 
 const formatDate = (iso) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -239,9 +240,7 @@ export default function WorkersPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link to="/tools" aria-label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container">
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
         <h1 className="flex-1 text-base font-bold text-on-surface">Quản lý worker</h1>
       </header>
 

@@ -8,6 +8,7 @@ import useHorizontalScroll from '../hooks/useHorizontalScroll';
 import { hashtagSlug } from '../utils/hashtag';
 import ChannelFilter, { readChannelFilter } from '../components/channel/ChannelFilter';
 import SellerCreativeCard, { sortByCreativeGroup } from '../components/creative/SellerCreativeCard';
+import BackButton from '../components/common/BackButton';
 
 // Khớp tham số status của GET /creator/creatives ('all' = tất cả, không gửi status)
 const TABS = [
@@ -86,9 +87,7 @@ export default function SellerProductsPage() {
     <>
       <header className="sticky top-[60px] z-30 border-b border-surface-container bg-surface-container-lowest/90 backdrop-blur-md">
         <div className="flex items-center gap-2 px-2 py-2">
-          <Link to="/tools" aria-label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container">
-            <Icon name="arrow_back" />
-          </Link>
+          <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
           <h1 className="flex-1 text-base font-bold text-on-surface">Quản lý Creative</h1>
           {isFetching && !isLoading && !isFetchingNextPage && <Icon name="progress_activity" className="animate-spin text-lg text-outline" />}
           {hasProfile && (

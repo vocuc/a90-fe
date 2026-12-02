@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../components/common/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import { useCategories } from '../hooks/queries';
+import BackButton from '../components/common/BackButton';
 
 export default function CategoriesPage() {
   useSeo({
@@ -14,13 +15,7 @@ export default function CategoriesPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link
-          to="/"
-          aria-label="Quay lại"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container"
-        >
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/" label="Quay lại" className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container" />
         <div>
           <h1 className="text-lg font-bold text-on-surface">Danh mục</h1>
           <p className="text-xs text-on-surface-variant">Chọn danh mục để xem các AI Creative phù hợp</p>

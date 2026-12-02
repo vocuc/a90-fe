@@ -9,6 +9,7 @@ import GroupFormDialog from '../components/product/GroupFormDialog';
 import { CREATOR_KEYS, useCreatorProfile } from '../hooks/creatorQueries';
 import { AUTO_KEYS, listGroups } from '../api/autoBatch';
 import ChannelFilter, { CHANNEL_FILTER, readChannelFilter } from '../components/channel/ChannelFilter';
+import BackButton from '../components/common/BackButton';
 
 /** Lọc nhóm theo kênh ở client: '' = tất cả, 'shared' = dùng chung, id = chỉ nhóm riêng của kênh đó. */
 const matchChannel = (group, channel) =>
@@ -71,13 +72,7 @@ export default function CreativeGroupsPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link
-          to={hasProfile ? '/seller/creatives' : '/tools'}
-          aria-label="Quay lại"
-          className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
-        >
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback={hasProfile ? '/seller/creatives' : '/tools'} label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
         <h1 className="flex-1 text-base font-bold text-on-surface">Nhóm creative</h1>
         {hasProfile && <span className="mr-2">{addButton}</span>}
       </header>

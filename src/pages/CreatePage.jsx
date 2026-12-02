@@ -1,8 +1,9 @@
 import useSeo from '../hooks/useSeo';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import CoverImage from '../components/common/CoverImage';
 import Icon from '../components/common/Icon';
+import { useGoBack } from '../components/common/BackButton';
 import ImageViewer from '../components/common/ImageViewer';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import { FormAlert, SubmitButton } from '../components/common/Form';
@@ -206,9 +207,8 @@ function GenerationResult({ run, onRetried }) {
 export default function CreatePage() {
   useSeo({ title: 'Tạo ảnh AI', noindex: true });
   const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const location = useLocation();
   const slug = params.get('creative');
+  const goBack = useGoBack(`/creatives/${encodeURIComponent(slug ?? '')}`);
   const { data: c, isLoading, error, refetch } = useCreative(slug);
   const create = useCreateGeneration();
   // Worker tạo ảnh bắt buộc chọn (note/chon-worker-tao-anh.txt)
@@ -290,12 +290,8 @@ export default function CreatePage() {
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
         <button
           type="button"
-          // Vào từ trang chi tiết thì lùi lịch sử, tránh đẩy thêm một trang chi tiết mới (back tiếp sẽ lại về /create)
-          onClick={() =>
-            location.state?.fromDetail
-              ? navigate(-1)
-              : navigate(`/creatives/${encodeURIComponent(slug)}`, { replace: true })
-          }
+          // Về trang trước; mở thẳng link thì sang trang chi tiết mẫu
+          onClick={goBack}
           aria-label="Quay lại mẫu"
           className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
         >

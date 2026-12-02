@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
 import CoverImage from '../components/common/CoverImage';
 import Icon from '../components/common/Icon';
+import { useGoBack } from '../components/common/BackButton';
 import ActionBar from '../components/common/ActionBar';
 import { ErrorState, Skeleton } from '../components/common/Feedback';
 import LogoCard, { batchLogoUrl } from '../components/batch/LogoCard';
@@ -120,6 +121,8 @@ export default function BatchAutoPage() {
   // Vào từ danh sách lô thì quay lại đúng trang đó (không để trang này lại trong lịch sử)
   const fromList = !!location.state?.fromList && window.history.state?.idx > 0;
   const goList = () => (fromList ? navigate(-1) : navigate('/batches', { replace: true }));
+  // Nút back: về trang trước, mở thẳng link thì về danh sách lô
+  const goBack = useGoBack('/batches');
 
   // Gõ xong mới gọi xem trước
   useEffect(() => {
@@ -213,7 +216,7 @@ export default function BatchAutoPage() {
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
         <button
           type="button"
-          onClick={goList}
+          onClick={goBack}
           aria-label="Quay lại"
           className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
         >

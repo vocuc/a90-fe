@@ -4,6 +4,7 @@ import Icon from '../components/common/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import { useConfirm } from '../components/common/ConfirmDialog';
 import { useCreatorProfile, useDeletePromptTemplate, usePromptTemplates } from '../hooks/creatorQueries';
+import BackButton from '../components/common/BackButton';
 
 /*
  * /seller/prompt-templates: Template prompt của Creator (note/template-prompt.txt).
@@ -57,13 +58,7 @@ export default function PromptTemplatesPage() {
     <>
       <header className="sticky top-[60px] z-30 border-b border-surface-container bg-surface-container-lowest/90 backdrop-blur-md">
         <div className="flex items-center gap-2 px-2 py-2">
-          <Link
-            to="/seller/creatives"
-            aria-label="Về Quản lý Creative"
-            className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container"
-          >
-            <Icon name="arrow_back" />
-          </Link>
+          <BackButton fallback="/seller/creatives" label="Về Quản lý Creative" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
           <h1 className="flex-1 text-base font-bold text-on-surface">Template prompt</h1>
           {hasProfile && (
             <Link

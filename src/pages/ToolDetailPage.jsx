@@ -1,9 +1,9 @@
 import useSeo from '../hooks/useSeo';
-import { Link, useParams } from 'react-router-dom';
-import Icon from '../components/common/Icon';
+import { useParams } from 'react-router-dom';
 import LogoTool from '../components/tools/LogoTool';
 import { findTool } from '../components/tools/tools';
 import PlaceholderPage from './PlaceholderPage';
+import BackButton from '../components/common/BackButton';
 
 export default function ToolDetailPage() {
   const { slug } = useParams();
@@ -15,13 +15,7 @@ export default function ToolDetailPage() {
   return (
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
-        <Link
-          to="/tools"
-          aria-label="Quay lại"
-          className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container"
-        >
-          <Icon name="arrow_back" />
-        </Link>
+        <BackButton fallback="/tools" label="Quay lại" className="flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-container" />
         <div className="min-w-0">
           <h1 className="text-base font-bold text-on-surface">{tool.title}</h1>
           <p className="truncate text-xs text-on-surface-variant">{tool.description}</p>
