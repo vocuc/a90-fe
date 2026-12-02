@@ -1,0 +1,36 @@
+BÀI VIẾT MẪU: CHỌN GIÀY THEO GU (shoe_by_style)
+======================================================================
+
+Ngày: 2026-12-02 (người dùng chốt). Đặc tả việc lệnh /lap-ke-hoach phải làm cho loại bài này.
+Quy tắc chung: bai-viet-mau/README.txt. Định nghĩa trong code: D:\OSPanel\home\a90.local\app\Support\PostSamples.php.
+TRẠNG THÁI: ĐÃ LÀM (PostSamples::READY)
+
+1. THÔNG TIN
+----------------------------------------
+Nhóm: Phối đồ   Mục tiêu: Lưu bài (save)   Định dạng: Ảnh   Số slide: 1 bìa + 2 x (4-5 sản phẩm) = 9-11
+Nguồn ảnh: lô phối đồ outfit_mode = style (như one_shoe_many_looks): mỗi ảnh outfit 1 sản phẩm, worker phối đồ chọn
+outfit OOTD ĐÚNG GU (outfit_tags) + cùng nhóm loại giày (tags.kieu), Flow vẽ người mẫu đi đúng đôi giày.
+Ảnh giày (bìa + slide sản phẩm): ảnh tạo của KÊNH của sản phẩm (generations.channel_id).
+
+2. CẤU TRÚC SLIDE (content-worker dang/shoe_by_style.py dựng)
+----------------------------------------
+- Bìa: mẫu bìa tạp chí "05 · Tạp chí": nền = 1 ảnh tạo của kênh của sản phẩm ĐẦU, nhãn hồng "Tip chọn giày - Phần #<id bài đăng>", hook
+  (chữ có chân, cụm *...* tô hồng), dòng phụ "<N> đôi giày • kéo sang xem →".
+- Mỗi sản phẩm 2 slide:
+  1. Slide sản phẩm: ảnh tạo mới nhất của kênh, dải tối phía trên: "LOOK k" (hồng), TÊN OUTFIT trên OOTD (worker phối đồ
+     gửi kèm khi nộp ảnh, lưu generations.outfit_title), "PHỐI CÙNG" (hồng) + nhãn giày (product.ai_label).
+  2. Slide outfit: người mẫu mặc outfit đó đi đúng đôi giày + mã "MS<id outfit OOTD>" giữa phía trên theo template chữ.
+
+GU: 5 GU = 5 tag phong_cach sản phẩm A51 -> hashtag OOTD đứng đầu outfit.tags: sang_chanh = gu SEXY -> sexy (+ sangchanh phụ), nhe_nhang -> nutinh, tre_trung -> tretrung, ca_tinh -> streetstyle, basic -> basic.
+
+3. LỆNH GỬI
+----------------------------------------
+sample_key shoe_by_style, hook (nêu gu, ~45 ký tự, không ngắt dòng), outfit.product_ids = 4-5 sản phẩm khác nhau hợp gu
+(có tags.kieu + ảnh của kênh), outfit.count = số sản phẩm + 1, outfit.tags = hashtag gu đứng đầu + 0-2 hashtag phụ,
+text_template_id, title, hashtags. Không gửi images / outfit.texts / outfit.product_id.
+
+4. BACKEND KIỂM TRA
+----------------------------------------
+- 4-5 sản phẩm (PostSamples products.min/max), không trùng, có tag kieu, có ảnh tạo của kênh, count = số sản phẩm + 1.
+- Shop có worker phối đồ + content-worker. Content-worker phải gửi đúng 1 + 2 x số ảnh (request.product_slides = true),
+  cùng cỡ; A51 thêm bìa + slide sản phẩm (added_by_worker, làm lại bài thì bỏ) xen trước từng ảnh outfit.
