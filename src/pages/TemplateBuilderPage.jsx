@@ -498,7 +498,7 @@ function Builder({ creative: loaded }) {
                 title="Prompt Template"
                 subtitle="Chỉ dẫn cố định của Creator. Người mua không thấy và không sửa được; giá trị họ nhập chỉ thay vào {{biến}}."
               >
-                <PromptEditor template={template} onChange={(prompt_text) => set({ prompt_text })} onSet={set} errors={errors} stacked />
+                <PromptEditor template={template} onSet={set} errors={errors} stacked />
               </Panel>
             </div>
             <div className="min-w-0 md:col-start-2 xl:col-start-3">

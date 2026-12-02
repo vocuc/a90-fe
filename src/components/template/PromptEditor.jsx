@@ -1,11 +1,13 @@
-import { useRef } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../common/Icon';
 import { useAiModels, usePromptTemplates } from '../../hooks/creatorQueries';
 import { useCategories } from '../../hooks/queries';
 import { Input, Select, borderCls, inputCls } from './inputs';
 import HashtagInput from './HashtagInput';
+import BlockCard from './BlockCard';
 import { MAX_PROMPT_LENGTH, MAX_TITLE_LENGTH, MAX_DESCRIPTION_LENGTH } from './templateSchema';
+import { MAX_BLOCKS, composeBlocks, createBlock } from './promptTemplate';
 
 // Khung prompt khuyến nghị (§5.2)
 const SECTIONS = [
@@ -82,8 +84,7 @@ function TemplatePicker({ value, onChange }) {
  * onSet: sửa title / category_id / model_id / description / hashtags của template. errors: lỗi theo path của validateTemplate.
  * stacked: xếp phần model / hướng dẫn dưới ô prompt, dùng khi đặt trong cột hẹp.
  */
-export default function PromptEditor({ template, onChange, onSet, errors = {}, stacked = false }) {
-  const ref = useRef(null);
+export default function PromptEditor({ template, onSet, errors = {}, stacked = false }) {
   const { prompt_text: text } = template;
   const error = errors.prompt_text;
   const models = useAiModels(true);
@@ -94,21 +95,25 @@ export default function PromptEditor({ template, onChange, onSet, errors = {}, s
     ? promptTemplates.data?.find((t) => String(t.id) === String(template.prompt_template_id))?.pinned_prompt
     : '';
 
-  // Chèn tại con trỏ rồi đặt lại con trỏ sau đoạn vừa chèn
-  const insert = (snippet, block = false) => {
-    const el = ref.current;
-    const start = el?.selectionStart ?? text.length;
-    const end = el?.selectionEnd ?? text.length;
-    let piece = snippet;
-    if (block) {
-      const before = text.slice(0, start);
-      piece = `${before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : ''}${snippet}\n`;
-    }
-    onChange(text.slice(0, start) + piece + text.slice(end));
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(start + piece.length, start + piece.length);
-    });
+  // Prompt riêng soạn bằng block như Template (không ghim). Creative cũ / mẫu có sẵn chỉ có prompt chữ -> 1 block.
+  // prompt_text luôn = các block ghép lại (option dài nhất) để kiểm tra lỗi / xem trước như cũ.
+  const fallback = useMemo(() => [createBlock('', text ?? '')], [template.blocks?.length ? null : text]);
+  const blocks = template.blocks?.length ? template.blocks : fallback;
+  const setBlocks = (next) => onSet({ blocks: next, prompt_text: composeBlocks(next) });
+  const updateBlock = (id, next) => setBlocks(blocks.map((b) => (b._id === id ? next : b)));
+  const moveBlock = (from, to) => {
+    if (to < 0 || to >= blocks.length) return;
+    const next = [...blocks];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setBlocks(next);
+  };
+  // Nút mục mẫu: thêm block có sẵn tiêu đề (dòng đầu) + nội dung gợi ý; còn đúng 1 block trống thì thay luôn
+  const addBlock = (snippet = '') => {
+    const [title, ...rest] = snippet.split('\n');
+    const block = createBlock(snippet ? title : '', rest.join('\n'));
+    const empty = blocks.length === 1 && !blocks[0].title.trim() && !blocks[0].content.trim() && !(blocks[0].options ?? []).length;
+    setBlocks(empty ? [block] : [...blocks, block]);
   };
 
   return (
@@ -120,24 +125,44 @@ export default function PromptEditor({ template, onChange, onSet, errors = {}, s
             <button
               key={s.label}
               type="button"
-              onClick={() => insert(s.text, true)}
-              className="rounded-full border border-outline-variant/50 px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant hover:border-primary-container hover:text-primary"
+              onClick={() => addBlock(s.text)}
+              disabled={blocks.length >= MAX_BLOCKS}
+              className="rounded-full border border-outline-variant/50 px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant hover:border-primary-container hover:text-primary disabled:opacity-50"
             >
               + {s.label}
             </button>
           ))}
         </div>
-        <textarea
-          ref={ref}
-          value={text}
-          onChange={(e) => onChange(e.target.value)}
-          rows={22}
-          maxLength={MAX_PROMPT_LENGTH}
-          spellCheck={false}
-          placeholder={template.prompt_template_id ? 'Prompt riêng của Creative (không bắt buộc), nối sau prompt Template.\n\nDùng {{key}} để chèn giá trị người mua nhập.' : 'Viết chỉ dẫn cố định cho model...\n\nDùng {{key}} để chèn giá trị người mua nhập (chỉ trường văn bản / lựa chọn).\nẢnh không chèn vào prompt — chúng được gửi kèm theo vai trò.'}
-          aria-invalid={!!error}
-          className={`${inputCls} ${borderCls(error)} min-h-[24rem] resize-y font-mono text-[13px] leading-relaxed`}
-        />
+        <div className="space-y-2">
+          {blocks.map((block, i) => (
+            <BlockCard
+              key={block._id}
+              block={block}
+              index={i}
+              count={blocks.length}
+              onChange={(next) => updateBlock(block._id, next)}
+              onRemove={() => setBlocks(blocks.filter((b) => b._id !== block._id))}
+              onMove={(to) => moveBlock(i, to)}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={() => addBlock()}
+            disabled={blocks.length >= MAX_BLOCKS}
+            className={`flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-sm font-bold text-primary hover:border-primary-container hover:bg-primary-fixed/30 disabled:opacity-50 ${
+              error ? 'border-error' : 'border-outline-variant/60'
+            }`}
+          >
+            <Icon name="add" className="text-lg" />
+            Thêm block
+          </button>
+          <p className="text-[11px] text-on-surface-variant">
+            {template.prompt_template_id
+              ? 'Các block ghép theo thứ tự, nối sau prompt Template; block ghim của Template đứng cuối cùng.'
+              : 'Các block ghép theo thứ tự thành prompt.'}{' '}
+            Dùng {'{{key}}'} để chèn giá trị người mua nhập. Block có option: mỗi lần tạo ảnh lấy ngẫu nhiên 1 option.
+          </p>
+        </div>
         <div className="flex items-start justify-between gap-2">
           {error ? <p className="text-xs text-error">{error}</p> : <span />}
           <span className="shrink-0 text-[11px] text-outline">

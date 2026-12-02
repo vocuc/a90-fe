@@ -600,9 +600,29 @@ export function toCreativePayload(template) {
     input_schema: toPayload(template).schema_json.fields,
     // Prompt riêng; chọn Template thì backend gộp: prompt Template + prompt riêng
     prompt_template: template.prompt_text,
+    // Prompt riêng soạn bằng block (PromptEditor): backend ghép lại thành prompt riêng, bốc option khi tạo ảnh
+    ...(Array.isArray(template.blocks)
+      ? {
+          blocks: template.blocks.map((b) => ({
+            title: (b.title ?? '').trim(),
+            content: (b.content ?? '').trim(),
+            options: (b.options ?? []).map((o) => (o.text ?? o ?? '').trim()).filter(Boolean),
+          })),
+        }
+      : {}),
     prompt_template_id: template.prompt_template_id ? Number(template.prompt_template_id) : null,
   };
 }
+
+/** Block riêng của Creative từ API ({ title, content, options[] }) -> block soạn trên form. */
+const ownBlocksFromApi = (blocks) =>
+  blocks.map((b) => ({
+    _id: newUid(),
+    title: String(b?.title ?? ''),
+    content: String(b?.content ?? ''),
+    pinned: false,
+    options: (Array.isArray(b?.options) ? b.options : []).map((o) => ({ _id: newUid(), text: String(o ?? '') })),
+  }));
 
 /** GET /creator/creatives/{id} -> template để sửa. */
 export function fromCreative(creative) {
@@ -619,5 +639,11 @@ export function fromCreative(creative) {
   };
 
   const template = fromPayload({ schema_json: { name: creative.title, fields: config.input_schema ?? [] } });
-  return withRatioField({ ...template, ...info, prompt_text: config.prompt_template ?? '' });
+  // Creative cũ (prompt riêng dạng chữ) không có blocks: PromptEditor hiện prompt đó thành 1 block
+  return withRatioField({
+    ...template,
+    ...info,
+    prompt_text: config.prompt_template ?? '',
+    ...(Array.isArray(config.blocks) && config.blocks.length ? { blocks: ownBlocksFromApi(config.blocks) } : {}),
+  });
 }

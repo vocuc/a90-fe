@@ -25,3 +25,15 @@ Màn hình
   ô bên dưới là prompt riêng. Tab Xem trước và kiểm tra lỗi dùng prompt đã gộp.
 
 API: xem đầu src/api/services.js (mục Template prompt).
+
+BLOCK RIÊNG CỦA CREATIVE (2026-12-02)
+- Prompt riêng của Creative soạn bằng block giống Template (tiêu đề + nội dung + option ngẫu nhiên), KHÔNG có ghim.
+  Template vẫn giữ nguyên: prompt cuối = block thường Template + các block của Creative + block ghim Template.
+- Màn hình: ô prompt riêng ở Tạo / sửa Creative thay bằng danh sách block (component dùng chung
+  src/components/template/BlockCard.jsx với trang Template). Nút "+ Mục tiêu", "+ Bối cảnh"... thêm 1 block có sẵn tiêu đề.
+  Creative cũ (prompt chữ) hiện thành 1 block, chưa lưu thì không đổi gì.
+- API PUT/POST /creator/creatives: thêm blocks [{ title, content, options[] }]. Gửi blocks thì backend ghép lại thành
+  prompt riêng (own_prompt_template, option dài nhất) và lưu own_blocks; prompt_template gửi kèm bị bỏ qua.
+  Gửi prompt_template không kèm blocks (worker / script cũ) -> own_blocks = null (quay về prompt chữ).
+  GET trả config.blocks (null = prompt chữ).
+- Tạo ảnh: option ở block của Creative cũng bốc ngẫu nhiên mỗi lần (AiCreativeConfig::generationPrompt).
