@@ -24,7 +24,7 @@ const formatTime = (iso) =>
 const POLL_INTERVAL = 5000;
 
 const syncSummary = ({ total, updated, failed }) => {
-  if (!total) return 'Không có đơn nào gửi GHN trong 5 ngày gần đây.';
+  if (!total) return 'Không có đơn nào gửi GHN trong 20 ngày gần đây.';
   return `Đã kiểm tra ${total} đơn, có ${updated} đơn đổi trạng thái${failed ? `, ${failed} đơn không lấy được` : ''}.`;
 };
 
@@ -83,7 +83,7 @@ export default function ShippingOrdersPage() {
           onClick={syncStatuses}
           disabled={syncing}
           aria-label="Cập nhật trạng thái"
-          title="Lấy trạng thái mới nhất từ GHN cho các đơn trong 5 ngày gần đây"
+          title="Lấy trạng thái mới nhất từ GHN cho các đơn trong 20 ngày gần đây"
           className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-surface-container px-2 text-xs font-bold text-primary hover:bg-primary-fixed/60 disabled:opacity-60 sm:px-3"
         >
           <Icon name={syncing ? 'progress_activity' : 'sync'} className={`text-base ${syncing ? 'animate-spin' : ''}`} />
