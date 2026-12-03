@@ -49,7 +49,7 @@ export function useChannelPost(post, onChanged) {
   };
   const saveText = useMutation({
     mutationFn: () =>
-      updateOverlays(data.id, data.images.map((i) => ({ image_id: i.id, text: texts[i.id] || null, text_template_id: i.text_template_id }))),
+      updateOverlays(data.id, data.images.map((i) => ({ image_id: i.id, text: texts[i.id] || null }))),
     onSuccess: refresh,
   });
   const redo = useMutation({ mutationFn: (on) => setRedo(data.id, on, { mode: 'full' }), onSuccess: refresh });

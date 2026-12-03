@@ -10,7 +10,6 @@ import CreateChannelForm from '../components/channel/CreateChannelForm';
 import PlansTab from '../components/channel/PlansTab';
 import LineupTab from '../components/channel/LineupTab';
 import PostSamplesTab from '../components/channel/PostSamplesTab';
-import TextTemplatesTab from '../components/channel/TextTemplatesTab';
 import TopicsTab from '../components/channel/TopicsTab';
 import CreativesTab from '../components/channel/CreativesTab';
 import PersonaTab from '../components/channel/PersonaTab';
@@ -23,7 +22,6 @@ const TABS = [
   { key: 'creatives', label: 'Creative', icon: 'auto_awesome' },
   // Tab Bài viết mẫu: tạm ẩn (người dùng yêu cầu 2026-11-20), bỏ comment dòng dưới để hiện lại
   // { key: 'samples', label: 'Bài viết mẫu', icon: 'library_books' },
-  { key: 'templates', label: 'Template chữ', icon: 'text_fields' },
   { key: 'persona', label: 'Chân dung', icon: 'person_search' },
   { key: 'settings', label: 'Cấu hình', icon: 'tune' },
 ];
@@ -225,7 +223,6 @@ function ChannelView({ id }) {
             {tab === 'topics' && <TopicsTab channel={channel} />}
             {tab === 'creatives' && <CreativesTab channel={channel} />}
             {tab === 'samples' && <PostSamplesTab channel={channel} />}
-            {tab === 'templates' && <TextTemplatesTab channel={channel} />}
             {tab === 'persona' && <PersonaTab channel={channel} />}
             {tab === 'settings' && <SettingsTab channel={channel} />}
           </>

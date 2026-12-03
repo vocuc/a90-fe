@@ -185,6 +185,11 @@ function HistoryCard({ kind, order, output, onView }) {
             )}
           </p>
         )}
+        {order.outfit_id && (
+          <p className="text-[11px] text-outline" title="Outfit OOTD worker phối đồ đã vẽ">
+            Outfit ID: <span className="font-semibold text-on-surface">{order.outfit_id}</span>
+          </p>
+        )}
         {order.channel && (
           <p className="flex min-w-0 items-center gap-0.5 text-[11px] text-outline" title="Kênh ảnh này tạo cho">
             <Icon name="smart_display" className="shrink-0 text-[12px]" />

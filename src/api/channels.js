@@ -11,9 +11,6 @@ import client from './client';
  * GET    /creator/channels/post-samples               -> { data: PostSample[], meta: { groups } }
  * GET    /creator/channels/{id}/lineups               -> { data: { current, pending[] } }
  * PUT    /creator/channels/{id}/lineups/{l} { items } ; POST .../{l}/approve | /reject
- * GET    /creator/channels/{id}/text-templates        -> { data: TextTemplate[], meta: { fonts, preview_image, ... } }
- * POST   /creator/channels/{id}/text-templates { name, style, sample_text, sample_keys } -> 201 (chủ shop tự thêm, duyệt luôn)
- * PUT    /creator/channels/{id}/text-templates/{t} { name?, style?, sample_text?, sample_keys? } ; POST .../{t}/approve | /reject
  * GET    /creator/channels/{id}/plans                 -> { data: PlanSummary[] }
  * GET    /creator/channels/{id}/plans/{p}             -> { data: Plan (kèm items) }
  * GET    /creator/channels/{id}/plan-job              -> { data: { plan_worker, job, note_max } } (lượt "Lập kế hoạch mới"
@@ -47,7 +44,6 @@ export const CHANNEL_KEYS = {
   workers: ['creator', 'channel-workers'],
   samples: ['creator', 'channels', 'post-samples'],
   lineups: (id) => ['creator', 'channels', String(id), 'lineups'],
-  templates: (id) => ['creator', 'channels', String(id), 'text-templates'],
   plans: (id) => ['creator', 'channels', String(id), 'plans'],
   plan: (id, planId) => ['creator', 'channels', String(id), 'plans', String(planId)],
   calendar: (id, from, to) => ['creator', 'channels', String(id), 'calendar', from, to],
@@ -61,7 +57,6 @@ export const MISSING_LABELS = {
   persona: 'Chưa có chân dung khách hàng',
   time_slots: 'Chưa có khung giờ đăng',
   lineup: 'Chưa có tuyến nội dung được duyệt',
-  text_templates: 'Chưa có template chữ được duyệt',
 };
 
 export const PERSONA_LABELS = {
@@ -150,21 +145,6 @@ export const updateLineup = (id, lineupId, items) =>
 
 export const decideLineup = (id, lineupId, approve) =>
   client.post(`/creator/channels/${id}/lineups/${lineupId}/${approve ? 'approve' : 'reject'}`).then(({ data }) => data);
-
-// ---- Template chữ ----
-
-export const getTextTemplates = (id) =>
-  client.get(`/creator/channels/${id}/text-templates`).then(({ data, meta }) => ({ items: data, meta }));
-
-/** Chủ shop tự thêm template chữ: được duyệt luôn. */
-export const createTextTemplate = (id, values) =>
-  client.post(`/creator/channels/${id}/text-templates`, values).then(({ data }) => data);
-
-export const updateTextTemplate = (id, templateId, values) =>
-  client.put(`/creator/channels/${id}/text-templates/${templateId}`, values).then(({ data }) => data);
-
-export const decideTextTemplate = (id, templateId, approve) =>
-  client.post(`/creator/channels/${id}/text-templates/${templateId}/${approve ? 'approve' : 'reject'}`).then(({ data }) => data);
 
 // ---- Kỳ kế hoạch ----
 
