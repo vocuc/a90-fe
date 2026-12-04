@@ -10,7 +10,6 @@ import CreateChannelForm from '../components/channel/CreateChannelForm';
 import PlansTab from '../components/channel/PlansTab';
 import LineupTab from '../components/channel/LineupTab';
 import PostSamplesTab from '../components/channel/PostSamplesTab';
-import TopicsTab from '../components/channel/TopicsTab';
 import CreativesTab from '../components/channel/CreativesTab';
 import PersonaTab from '../components/channel/PersonaTab';
 import SettingsTab from '../components/channel/SettingsTab';
@@ -18,7 +17,7 @@ import SettingsTab from '../components/channel/SettingsTab';
 const TABS = [
   { key: 'plans', label: 'Kế hoạch', icon: 'event_note' },
   { key: 'lineup', label: 'Tuyến nội dung', icon: 'view_list' },
-  { key: 'topics', label: 'Chủ đề', icon: 'tag' },
+  // Tab Chủ đề chuyển thành trang chung của shop /seller/topics (2026-12-04)
   { key: 'creatives', label: 'Creative', icon: 'auto_awesome' },
   // Tab Bài viết mẫu: tạm ẩn (người dùng yêu cầu 2026-11-20), bỏ comment dòng dưới để hiện lại
   // { key: 'samples', label: 'Bài viết mẫu', icon: 'library_books' },
@@ -39,8 +38,10 @@ export default function ChannelPage() {
   const { hasProfile, meLoaded } = useCreatorProfile();
   const { data, error, refetch } = useQuery({ queryKey: CHANNEL_KEYS.all, queryFn: listChannels, enabled: hasProfile && !id });
 
-  if (id) return <ChannelView id={id} />;
   const tab = params.get('tab');
+  // Link cũ ?tab=topics: chủ đề nay dùng chung mọi kênh, ở trang riêng
+  if (tab === 'topics') return <Navigate to="/seller/topics" replace />;
+  if (id) return <ChannelView id={id} />;
   if (tab && data?.items.length === 1) return <Navigate to={`/channels/${data.items[0].id}?tab=${tab}`} replace />;
 
   const items = data?.items ?? [];
@@ -173,6 +174,14 @@ function ChannelView({ id }) {
           </div>
           <ChannelSwitcher id={id} tab={tab} />
           {/* Tab Lịch đăng đã gộp vào /posts (2026-11-25): xem / sửa / làm lại bài của kênh ở đó, lọc sẵn theo kênh */}
+          {/* Chủ đề dùng chung mọi kênh (2026-12-04): trang riêng của shop */}
+          <Link
+            to="/seller/topics"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-outline-variant/60 px-3 text-xs font-bold text-on-surface hover:border-primary hover:text-primary"
+          >
+            <Icon name="tag" className="text-base" />
+            Chủ đề
+          </Link>
           {channel && (
             <Link
               to={`/posts?channel=${channel.id}`}
@@ -220,7 +229,6 @@ function ChannelView({ id }) {
             )}
             {tab === 'plans' && <PlansTab channel={channel} />}
             {tab === 'lineup' && <LineupTab channel={channel} />}
-            {tab === 'topics' && <TopicsTab channel={channel} />}
             {tab === 'creatives' && <CreativesTab channel={channel} />}
             {tab === 'samples' && <PostSamplesTab channel={channel} />}
             {tab === 'persona' && <PersonaTab channel={channel} />}

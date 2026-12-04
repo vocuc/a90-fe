@@ -35,6 +35,7 @@ import ProductsPage from './pages/ProductsPage';
 import CreativeGroupsPage from './pages/CreativeGroupsPage';
 import VideoTemplatesPage from './pages/VideoTemplatesPage';
 import WorkersPage from './pages/WorkersPage';
+import TopicsPage from './pages/TopicsPage';
 import VideoTemplateFormPage from './pages/VideoTemplateFormPage';
 import ShippingOrdersPage from './pages/ShippingOrdersPage';
 import ShippingOrderNewPage from './pages/ShippingOrderNewPage';
@@ -113,6 +114,8 @@ export default function App() {
           <Route path="seller/channel" element={<ChannelPage />} />
           <Route path="channels" element={<Navigate to="/seller/channel" replace />} />
           <Route path="channels/:id" element={<ChannelPage />} />
+          {/* Chủ đề nội dung của shop, dùng chung mọi kênh (2026-12-04) */}
+          <Route path="seller/topics" element={<TopicsPage />} />
           <Route element={<PageColumn />}>
             <Route path="create" element={<CreatePage />} />
             <Route path="seller/settings" element={<StoreSettingsPage />} />

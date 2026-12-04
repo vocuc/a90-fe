@@ -23,18 +23,7 @@ import client from './client';
  * GET    /creator/channels/{id}/calendar?from=&to=    -> { data: CalendarPost[] }
  * PUT    /creator/channel-posts/{post}/overlays { overlays: [{ image_id, text, text_template_id }] }
  * POST   /creator/channel-posts/{post}/redo | DELETE  đánh dấu / bỏ đánh dấu làm lại
- * GET    /creator/channels/{id}/topics                -> { data: { topics: Topic[], topic_worker, job, count } }
- *          topic_worker: shop có worker lập chủ đề; job: lượt xây dựng tự động gần nhất { id, status: queued|processing|
- *          completed|failed, count, note, result: { created, skipped, errors }, error_message, created_at, finished_at }
- * POST   /creator/channels/{id}/topics { name, note? } -> 201 { data: Topic }  (xây dựng chủ đề thủ công)
- * POST   /creator/channels/{id}/topic-jobs { count, note? } -> 201 { data: job } (tự động: việc cho worker lập chủ đề)
- *          409 TOPIC_WORKER_REQUIRED | TOPIC_JOB_RUNNING. note/xay-kenh-tiktok/worker-lap-chu-de.txt
- *          Topic: { id, name, note (ghi chú cho lệnh lập kế hoạch, có thể null), source: ai|owner, status: active|paused,
- *                   posts: { sample_key: số bài }, last_used: { sample_key: 'YYYY-MM-DD' } }
- * PUT    /creator/channels/{id}/topics/{t} { name?, note?, status? } -> { data: Topic } (sửa tên / ghi chú -> nguồn owner)
- * DELETE /creator/channels/{id}/topics/{t} -> 204 (xoá cả chủ đề đã có bài: bài đăng / bài kế hoạch giữ nguyên, topic = null
- *          = "không xác định")
- *          Chủ đề: note/xay-kenh-tiktok/chu-de-va-tag-san-pham.txt mục 4. AI tự tạo khi lập kế hoạch; tạm tắt -> AI không dùng.
+ * Chủ đề: dùng CHUNG mọi kênh của shop (2026-12-04), quản lý ở trang /seller/topics, xem phần "Chủ đề" cuối file.
  * Soạn nội dung (chân dung, tuyến, template, kỳ) do lệnh /lap-ke-hoach của đội A51 làm, không có API ở đây.
  */
 
@@ -47,7 +36,7 @@ export const CHANNEL_KEYS = {
   plans: (id) => ['creator', 'channels', String(id), 'plans'],
   plan: (id, planId) => ['creator', 'channels', String(id), 'plans', String(planId)],
   calendar: (id, from, to) => ['creator', 'channels', String(id), 'calendar', from, to],
-  topics: (id) => ['creator', 'channels', String(id), 'topics'],
+  topics: ['creator', 'topics'],
   planJob: (id) => ['creator', 'channels', String(id), 'plan-job'],
 };
 
@@ -227,22 +216,35 @@ export const setRedo = (postId, on, { mode, workerId } = {}) =>
     : client.delete(`/creator/channel-posts/${postId}/redo`)
   ).then(({ data }) => data);
 
-// ---- Chủ đề ----
+// ---- Chủ đề: của SHOP, dùng chung mọi kênh, bật / tắt chung (2026-12-04; trang /seller/topics) ----
+/*
+ * GET    /creator/topics                   -> { data: { topics: Topic[], topic_worker, job, count } }
+ *          topic_worker: shop có worker lập chủ đề; job: lượt xây dựng tự động gần nhất của shop { id, status: queued|
+ *          processing|completed|failed, count, note, result: { created, skipped, errors }, error_message, created_at, finished_at }
+ * POST   /creator/topics { name, note? }   -> 201 { data: Topic }  (xây dựng chủ đề thủ công)
+ * POST   /creator/topic-jobs { count, note? } -> 201 { data: job } (tự động: worker lập chủ đề dựa vào chân dung mọi kênh)
+ *          409 TOPIC_WORKER_REQUIRED | TOPIC_JOB_RUNNING. note/xay-kenh-tiktok/worker-lap-chu-de.txt
+ *          Topic: { id, name, note (ghi chú cho lệnh lập kế hoạch, có thể null), source: ai|owner, status: active|paused,
+ *                   posts: { sample_key: số bài mọi kênh }, last_used: { sample_key: 'YYYY-MM-DD' },
+ *                   hooks: [{ hook, sample_key, at, kind: post|draft, status, channel (tên kênh) }] }
+ * PUT    /creator/topics/{t} { name?, note?, status? } -> { data: Topic } (sửa tên / ghi chú -> nguồn owner; tắt = mọi kênh)
+ * DELETE /creator/topics/{t} -> 204 (xoá cả chủ đề đã có bài: bài đăng / bài kế hoạch giữ nguyên, topic = null = "không xác định")
+ * Chủ đề: note/xay-kenh-tiktok/chu-de-va-tag-san-pham.txt mục 4. Cùng chủ đề + cùng loại bài không lặp 14 ngày, tính từng kênh.
+ */
 
 export const TOPIC_STATUS = { ACTIVE: 'active', PAUSED: 'paused' };
 
-export const getTopics = (id) => client.get(`/creator/channels/${id}/topics`).then(({ data }) => data);
+export const getTopics = () => client.get('/creator/topics').then(({ data }) => data);
 
-export const createTopic = (id, values) => client.post(`/creator/channels/${id}/topics`, values).then(({ data }) => data);
+export const createTopic = (values) => client.post('/creator/topics', values).then(({ data }) => data);
 
-export const startTopicJob = (id, { count, note }) =>
-  client.post(`/creator/channels/${id}/topic-jobs`, { count: Number(count), note: note?.trim() || null }).then(({ data }) => data);
+export const startTopicJob = ({ count, note }) =>
+  client.post('/creator/topic-jobs', { count: Number(count), note: note?.trim() || null }).then(({ data }) => data);
 
 /** Lượt xây dựng tự động còn đang chạy (chờ worker / worker đang lập). */
 export const isTopicJobRunning = (job) => job?.status === 'queued' || job?.status === 'processing';
 
-export const updateTopic = (id, topicId, values) =>
-  client.put(`/creator/channels/${id}/topics/${topicId}`, values).then(({ data }) => data);
+export const updateTopic = (topicId, values) => client.put(`/creator/topics/${topicId}`, values).then(({ data }) => data);
 
-export const deleteTopic = (id, topicId) => client.delete(`/creator/channels/${id}/topics/${topicId}`);
+export const deleteTopic = (topicId) => client.delete(`/creator/topics/${topicId}`);
 

@@ -24,6 +24,13 @@ CẬP NHẬT 2026-11-22: CHỦ ĐỀ = TÊN + GHI CHÚ, BỎ BỘ LỌC TAG (ng�
 
 2. LUỒNG
 ----------------------------------------
+CẬP NHẬT 2026-12-04: chủ đề dùng CHUNG mọi kênh của shop (chu-de-va-tag-san-pham.txt mục 4) -> lượt tự động theo SHOP:
+- POST /creator/topic-jobs { count, note? } (trang /seller/topics); 1 lượt chưa xong mỗi shop; worker_jobs.channel_id null.
+- request: count, note, today, shop, channels [{id, name, requirements, persona, post_samples}] (mọi kênh của shop),
+  holidays, existing_topics (của shop), tag_options, product_tags. Bỏ channel / persona / post_samples ở cấp trên.
+- Worker: D:\FlowKit\dieu-phoi\handlers\topic.py; skill /lap-chu-de soạn chủ đề hợp chân dung các kênh.
+- Phần dưới (đường dẫn /creator/channels/{id}/..., request.channel) là bản cũ.
+
 Chủ shop bấm Tự động (số chủ đề, ghi chú)
   -> POST /creator/channels/{id}/topic-jobs -> worker_jobs type topic (queued, payload {count, note}).
      409 TOPIC_WORKER_REQUIRED: shop chưa gắn worker loại "Lập chủ đề"; 409 TOPIC_JOB_RUNNING: đang có lượt chưa xong.

@@ -10,7 +10,9 @@ import {
   IMAGE_WORKER_KEYS,
   WORKER_FUNCTIONS,
   WORKER_KEYS,
+  getWorkerPause,
   listWorkers,
+  setWorkerPause,
   regenerateWorkerToken,
   renameWorker,
 } from '../api/workers';
@@ -226,6 +228,52 @@ function WorkerCard({ worker }) {
  * /seller/workers: worker admin đã gắn cho shop (note/quan-ly-worker.txt). Xem chức năng, online / offline, token;
  * shop đổi được tên worker và tạo lại token. Thêm / gắn / bật tắt do admin làm.
  */
+/**
+ * Công tắc tạm dừng mọi worker của tài khoản (2026-12-04): tắt -> worker không nhận việc mới của tài khoản (tạo ảnh, dựng
+ * nội dung, đăng bài, lập chủ đề / kế hoạch, gắn tag); việc vẫn xếp hàng, bật lại thì chạy tiếp. Việc đang làm vẫn xong.
+ */
+function PauseSwitch() {
+  const queryClient = useQueryClient();
+  const { alert } = useConfirm();
+  const { data } = useQuery({ queryKey: WORKER_KEYS.pause, queryFn: getWorkerPause });
+  const mutation = useMutation({
+    mutationFn: setWorkerPause,
+    onSuccess: (state) => queryClient.setQueryData(WORKER_KEYS.pause, state),
+    onError: (err) => alert(err?.message || 'Không đổi được trạng thái, vui lòng thử lại.'),
+  });
+  if (!data) return <Skeleton className="h-16 w-full" />;
+  const running = !data.paused;
+
+  return (
+    <div
+      className={`flex items-center gap-3 rounded-2xl border p-3 ${
+        running ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'
+      }`}
+    >
+      <Icon name={running ? 'play_circle' : 'pause_circle'} className="shrink-0 text-2xl" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold">{running ? 'Worker đang hoạt động' : 'Worker đang tạm dừng'}</p>
+        <p className="text-xs">
+          {running
+            ? 'Tắt để mọi worker ngừng nhận việc mới của tài khoản (việc đang làm vẫn chạy xong).'
+            : `Tạm dừng từ ${formatDate(data.paused_at)}. Việc mới vẫn xếp hàng, bật lại thì worker làm tiếp.`}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={running}
+        aria-label={running ? 'Tạm dừng worker' : 'Bật lại worker'}
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate(running)}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-50 ${running ? 'bg-emerald-600' : 'bg-outline'}`}
+      >
+        <span className={`absolute top-1 size-5 rounded-full bg-white shadow transition-all ${running ? 'left-6' : 'left-1'}`} />
+      </button>
+    </div>
+  );
+}
+
 export default function WorkersPage() {
   useSeo({ title: 'Quản lý worker', noindex: true });
   const { hasProfile, meLoaded } = useCreatorProfile();
@@ -265,6 +313,7 @@ export default function WorkersPage() {
           <EmptyState icon="dns" message="Shop chưa được gắn worker nào. Liên hệ admin để được cấp worker." />
         ) : (
           <>
+            <PauseSwitch />
             <p className="flex items-start gap-2 rounded-xl bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
               <Icon name="info" className="shrink-0 text-base" />
               Worker do admin cấp. Bấm bút để đổi tên, bấm mũi tên xoay để tạo lại token (token cũ hết hiệu lực ngay). Online: worker kết nối trong 5 phút gần đây. Giữ bí mật token, ai có token đều chạy được worker.

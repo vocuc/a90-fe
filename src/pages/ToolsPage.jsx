@@ -58,6 +58,8 @@ export default function ToolsPage() {
     { to: '/seller/workers', icon: 'dns', title: 'Quản lý worker', description: 'Worker được cấp, chức năng và trạng thái online', locked: noShop },
     // Kênh TikTok (note/xay-kenh-tiktok/dac-ta-giai-doan-1.txt): giao diện 1 kênh / tài khoản, kế hoạch nội dung, cài đặt AI viết nội dung
     { to: '/seller/channel', icon: 'smart_display', title: 'Quản lý kênh TikTok', description: 'Lịch đăng, kế hoạch nội dung, chân dung khách hàng và cài đặt AI viết nội dung', locked: noShop },
+    // Chủ đề dùng chung mọi kênh (2026-12-04; note/xay-kenh-tiktok/chu-de-va-tag-san-pham.txt mục 4)
+    { to: '/seller/topics', icon: 'tag', title: 'Quản lý chủ đề', description: 'Chủ đề nội dung dùng chung cho mọi kênh TikTok', locked: noShop },
   ];
 
   return (

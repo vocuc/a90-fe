@@ -13,7 +13,16 @@ import client from './client';
  *   token | null (null: worker tạo trước khi lưu token, liên hệ admin) }
  */
 
-export const WORKER_KEYS = { all: ['creator', 'workers'] };
+export const WORKER_KEYS = { all: ['creator', 'workers'], pause: ['creator', 'workers', 'pause'] };
+
+/*
+ * Công tắc tạm dừng mọi worker của tài khoản (2026-12-04, chủ tài khoản tự bật / tắt):
+ * GET /creator/workers/pause -> { data: { paused, paused_at } } ; PUT /creator/workers/pause { paused } -> như GET.
+ * Tạm dừng: worker không nhận việc MỚI của tài khoản (việc vẫn xếp hàng, việc đang làm vẫn xong); bật lại chạy tiếp.
+ */
+export const getWorkerPause = () => client.get('/creator/workers/pause').then(({ data }) => data);
+
+export const setWorkerPause = (paused) => client.put('/creator/workers/pause', { paused }).then(({ data }) => data);
 
 export const WORKER_FUNCTIONS = {
   image: { label: 'Tạo ảnh', icon: 'image' },

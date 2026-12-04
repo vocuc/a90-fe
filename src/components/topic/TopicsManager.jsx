@@ -17,7 +17,7 @@ import {
   startTopicJob,
   updateTopic,
 } from '../../api/channels';
-import Section, { formatDateTime } from './Section';
+import Section, { formatDateTime } from '../channel/Section';
 
 const NAME_MAX = 80;
 // Ghi chú chủ đề (topic.note) / ghi chú lượt tự động
@@ -53,15 +53,15 @@ const ErrorBox = ({ children }) =>
 /**
  * Thêm (topic = null, xây dựng thủ công) hoặc sửa chủ đề: tên + ghi chú (không bắt buộc). Sửa -> nguồn "Shop sửa".
  */
-function TopicDialog({ channelId, topic, onClose }) {
+function TopicDialog({ topic, onClose }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(topic?.name ?? '');
   const [note, setNote] = useState(topic?.note ?? '');
   const values = () => ({ name: name.trim(), note });
   const mutation = useMutation({
-    mutationFn: () => (topic ? updateTopic(channelId, topic.id, values()) : createTopic(channelId, values())),
+    mutationFn: () => (topic ? updateTopic(topic.id, values()) : createTopic(values())),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics(channelId) });
+      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics });
       onClose();
     },
   });
@@ -80,7 +80,7 @@ function TopicDialog({ channelId, topic, onClose }) {
         maxLength={NAME_MAX}
         onChange={(e) => setName(e.target.value)}
         placeholder="VD: Đi chúc Tết"
-        hint="Chủ đề cụ thể (dịp + tình huống). Mọi loại bài đều dùng chung chủ đề này."
+        hint="Chủ đề cụ thể (dịp + tình huống). Mọi kênh và mọi loại bài đều dùng chung chủ đề này."
       />
       <TextArea
         label="Ghi chú (không bắt buộc)"
@@ -96,14 +96,14 @@ function TopicDialog({ channelId, topic, onClose }) {
 }
 
 /** Xây dựng chủ đề tự động: số chủ đề + ghi chú -> việc cho worker lập chủ đề (skill Claude /lap-chu-de). */
-function AutoBuildDialog({ channelId, limits, onClose }) {
+function AutoBuildDialog({ limits, onClose }) {
   const queryClient = useQueryClient();
   const [count, setCount] = useState(limits?.default ?? 10);
   const [note, setNote] = useState('');
   const mutation = useMutation({
-    mutationFn: () => startTopicJob(channelId, { count, note }),
+    mutationFn: () => startTopicJob({ count, note }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics(channelId) });
+      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics });
       onClose();
     },
   });
@@ -120,7 +120,7 @@ function AutoBuildDialog({ channelId, limits, onClose }) {
       <p className="flex items-start gap-2 rounded-xl bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
         <Icon name="info" className="shrink-0 text-base" />
         <span>
-          Worker lập chủ đề dùng AI đọc chân dung khách hàng, ngày lễ sắp tới, sản phẩm đã gắn tag và chủ đề đang có để đề xuất
+          Worker lập chủ đề dùng AI đọc chân dung khách hàng của mọi kênh, ngày lễ sắp tới, sản phẩm đã gắn tag và chủ đề đang có để đề xuất
           chủ đề mới. Chủ đề trùng tên được bỏ qua. Thường mất vài phút.
         </span>
       </p>
@@ -207,7 +207,7 @@ function TopicTitle({ topic, large = false }) {
 }
 
 /**
- * Trang chi tiết chủ đề (?tab=topics&topic={id}, mở từ "Xem N hook đã tạo" trên thẻ): tên, ghi chú, sửa / tạm tắt / xoá và
+ * Trang chi tiết chủ đề (?topic={id}, mở từ "Xem N hook đã tạo" trên thẻ): tên, ghi chú, sửa / tạm tắt / xoá và
  * toàn bộ hook đã viết theo chủ đề (bài đăng + bài kế hoạch chờ duyệt, mới trước, tối đa HOOKS_MAX hook gần nhất).
  */
 function TopicDetail({ topic, sampleName, onBack, actions }) {
@@ -238,7 +238,7 @@ function TopicDetail({ topic, sampleName, onBack, actions }) {
         <div>
           <h2 className="text-base font-bold text-on-surface">Hook đã tạo ({hooks.length})</h2>
           <p className="text-xs text-on-surface-variant">
-            Hook của bài đăng và bài kế hoạch chờ duyệt theo chủ đề này, mới trước
+            Hook của bài đăng và bài kế hoạch chờ duyệt theo chủ đề này (mọi kênh), mới trước
             {hooks.length >= HOOKS_MAX ? ` (hiện ${HOOKS_MAX} hook gần nhất)` : ''}.
           </p>
         </div>
@@ -250,7 +250,7 @@ function TopicDetail({ topic, sampleName, onBack, actions }) {
               <li key={`${h.at}-${i}`} className="py-2">
                 <p className="text-sm font-semibold text-on-surface">{h.hook}</p>
                 <p className="text-[11px] text-on-surface-variant">
-                  {[sampleName(h.sample_key), h.at && formatDateTime(h.at), HOOK_STATUS[h.kind === 'draft' ? 'draft' : h.status] ?? h.status]
+                  {[h.channel, sampleName(h.sample_key), h.at && formatDateTime(h.at), HOOK_STATUS[h.kind === 'draft' ? 'draft' : h.status] ?? h.status]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
@@ -290,12 +290,13 @@ function JobStatus({ job }) {
 }
 
 /**
- * Tab Chủ đề: chủ đề của kênh, dùng chung mọi loại bài (cùng chủ đề + cùng loại bài không lặp trong 14 ngày). Chủ đề có
- * từ "Xây dựng tự động" (worker lập chủ đề) hoặc "Xây dựng thủ công"; lệnh lập kế hoạch chỉ chọn chủ đề có sẵn.
- * Chủ shop sửa tên / tag, tạm tắt, xoá (kể cả chủ đề đã có bài: các bài đó thành "Không chủ đề").
- * "Xem N hook đã tạo" mở trang chi tiết chủ đề (?topic={id}, TopicDetail). Sau này thống kê view theo chủ đề.
+ * Trang Chủ đề (/seller/topics): chủ đề của SHOP, dùng chung mọi kênh và mọi loại bài, bật / tắt chung (người dùng chốt
+ * 2026-12-04; trước đó là tab Chủ đề trong từng kênh). Cùng chủ đề + cùng loại bài không lặp trong 14 ngày, tính riêng
+ * từng kênh. Chủ đề có từ "Xây dựng tự động" (worker lập chủ đề, dựa vào chân dung mọi kênh) hoặc "Xây dựng thủ công";
+ * lệnh lập kế hoạch chỉ chọn chủ đề có sẵn. Chủ shop sửa tên / ghi chú, tạm tắt, xoá (kể cả chủ đề đã có bài: các bài đó
+ * thành "Không chủ đề"). "Xem N hook đã tạo" mở trang chi tiết chủ đề (?topic={id}, TopicDetail).
  */
-export default function TopicsTab({ channel }) {
+export default function TopicsManager() {
   const queryClient = useQueryClient();
   const { alert, confirm } = useConfirm();
   // null | { topic } (sửa) | { topic: null } (thêm thủ công)
@@ -304,25 +305,26 @@ export default function TopicsTab({ channel }) {
   // ?topic={id}: đang xem trang chi tiết chủ đề
   const [params, setParams] = useSearchParams();
   const topicId = params.get('topic');
-  const openTopic = (id) => setParams({ tab: 'topics', topic: String(id) });
-  const closeTopic = () => setParams({ tab: 'topics' });
+  const openTopic = (id) => setParams({ topic: String(id) });
+  const closeTopic = () => setParams({});
   const { data, error, refetch } = useQuery({
-    queryKey: CHANNEL_KEYS.topics(channel.id),
-    queryFn: () => getTopics(channel.id),
+    queryKey: CHANNEL_KEYS.topics,
+    queryFn: getTopics,
     refetchInterval: (q) => (isTopicJobRunning(q.state.data?.job) ? POLL_MS : false),
   });
   const { data: samples } = useQuery({ queryKey: CHANNEL_KEYS.samples, queryFn: listPostSamples, staleTime: 5 * 60_000 });
   const sampleName = (key) => samples?.items.find((s) => s.key === key)?.name ?? key;
   const toggle = useMutation({
-    mutationFn: (t) => updateTopic(channel.id, t.id, { status: t.status === TOPIC_STATUS.ACTIVE ? TOPIC_STATUS.PAUSED : TOPIC_STATUS.ACTIVE }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics(channel.id) }),
+    mutationFn: (t) => updateTopic(t.id, { status: t.status === TOPIC_STATUS.ACTIVE ? TOPIC_STATUS.PAUSED : TOPIC_STATUS.ACTIVE }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics }),
     onError: (err) => alert(err?.message || 'Không đổi được trạng thái chủ đề, vui lòng thử lại.'),
   });
   const remove = useMutation({
-    mutationFn: (t) => deleteTopic(channel.id, t.id),
-    // Bài kế hoạch / lịch đăng của chủ đề đổi sang "Không chủ đề": tải lại mọi dữ liệu của kênh
+    mutationFn: (t) => deleteTopic(t.id),
+    // Bài kế hoạch / lịch đăng của chủ đề (mọi kênh) đổi sang "Không chủ đề": tải lại chủ đề + dữ liệu các kênh
     onSuccess: (_, t) => {
-      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.detail(channel.id) });
+      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.topics });
+      queryClient.invalidateQueries({ queryKey: CHANNEL_KEYS.all });
       // Xoá ở trang chi tiết thì về danh sách
       if (topicId === String(t.id)) closeTopic();
     },
@@ -331,7 +333,7 @@ export default function TopicsTab({ channel }) {
   const askRemove = async (t) => {
     const count = Object.values(t.posts ?? {}).reduce((sum, n) => sum + n, 0);
     const message = count
-      ? `Xoá chủ đề "${t.name}"? ${count} bài đã dùng chủ đề này vẫn giữ nguyên nhưng sẽ thành "Không chủ đề".`
+      ? `Xoá chủ đề "${t.name}"? ${count} bài (mọi kênh) đã dùng chủ đề này vẫn giữ nguyên nhưng sẽ thành "Không chủ đề".`
       : `Xoá chủ đề "${t.name}"?`;
     if (await confirm(message, { confirmLabel: 'Xoá', danger: true })) remove.mutate(t);
   };
@@ -349,8 +351,8 @@ export default function TopicsTab({ channel }) {
   );
   const dialogs = (
     <>
-      {editing && <TopicDialog channelId={channel.id} topic={editing.topic} onClose={() => setEditing(null)} />}
-      {autoOpen && <AutoBuildDialog channelId={channel.id} limits={data?.count} onClose={() => setAutoOpen(false)} />}
+      {editing && <TopicDialog topic={editing.topic} onClose={() => setEditing(null)} />}
+      {autoOpen && <AutoBuildDialog limits={data?.count} onClose={() => setAutoOpen(false)} />}
     </>
   );
 
@@ -403,7 +405,7 @@ export default function TopicsTab({ channel }) {
     <div className="space-y-4">
       <Section
         title="Chủ đề"
-        subtitle="Kế hoạch đăng bài chỉ chọn trong các chủ đề ở đây (hook viết theo chủ đề; cùng chủ đề và cùng loại bài không lặp trong 14 ngày). Xây dựng tự động bằng AI hoặc thêm thủ công; tạm tắt hoặc xoá chủ đề để không dùng nữa."
+        subtitle="Dùng chung cho mọi kênh của shop: kế hoạch đăng bài của kênh nào cũng chỉ chọn trong các chủ đề ở đây (hook viết theo chủ đề; trong 1 kênh, cùng chủ đề và cùng loại bài không lặp trong 14 ngày). Xây dựng tự động bằng AI hoặc thêm thủ công; tạm tắt hoặc xoá chủ đề để mọi kênh không dùng nữa."
         action={actions}
       >
         {data && !data.topic_worker && (

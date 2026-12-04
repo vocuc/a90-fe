@@ -70,6 +70,17 @@ Frontend (trang Sản phẩm, sửa sản phẩm): khối "Tag (AI)" hiện ai_l
 
 4. CHỦ ĐỀ KÊNH
 ----------------------------------------
+CẬP NHẬT 2026-12-04 (người dùng chốt): chủ đề thuộc SHOP, DÙNG CHUNG mọi kênh.
+- channel_topics: user_id (thay channel_id), unique (user_id, name). Migration 2026_12_04_100000 gộp chủ đề trùng tên giữa
+  các kênh: giữ chủ đề cũ nhất, ghi chú = bản không trống sửa gần nhất, bật nếu 1 bản đang bật; bài đăng / bài kế hoạch
+  chuyển sang chủ đề đã gộp.
+- Bật / tạm tắt CHUNG mọi kênh. Kiểm tra lặp 14 ngày (cùng chủ đề + cùng loại bài) vẫn tính RIÊNG từng kênh.
+- Giao diện: trang riêng /seller/topics (Công cụ > Quản lý chủ đề; nút "Chủ đề" ở đầu trang kênh); bỏ tab Chủ đề trong
+  kênh (link cũ ?tab=topics chuyển về trang mới). Số bài / hook đếm trên mọi kênh, hook kèm tên kênh.
+- API: GET|POST /creator/topics, PUT|DELETE /creator/topics/{t}, POST /creator/topic-jobs (bỏ /creator/channels/{id}/topics*).
+  Lệnh /lap-ke-hoach (context, POST channels/{id}/topics) giữ nguyên đường dẫn, nhưng đọc / tạo chủ đề của shop.
+- Các mục dưới viết khi chủ đề còn theo kênh: đọc "kênh" = "shop" ở phần chủ đề.
+
 Bảng channel_topics:
 - id, channel_id, name varchar(80) (cụ thể: "Đi chúc Tết", "Đi làm cả ngày không đau chân")
 - tags json null     bộ lọc tag sản phẩm của chủ đề, cùng enum mục 2 (vd {"dip":["tet"],"phong_cach":["sang_chanh"]})
