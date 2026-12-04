@@ -200,7 +200,7 @@ function BatchImagesGrid({ batches }) {
 
   const regenerate = async (batchId, img) => {
     const title = img.kind === 'creative' && img.creativeTitle ? ` theo mẫu "${img.creativeTitle}"` : '';
-    if (!(await confirm(`Tạo lại ảnh này${title}?`, { confirmLabel: 'Tạo lại' }))) return;
+    if (!(await confirm(`Tạo lại ảnh này${title}? Ảnh cũ sẽ bị tắt trong Lịch sử tạo ảnh (bật lại được ở tab Đã tắt).`, { confirmLabel: 'Tạo lại' }))) return;
     const k = `${batchId}-${img.id}`;
     const keys = regenerateKeys.current;
     keys[k] ??= newIdempotencyKey();
@@ -210,6 +210,7 @@ function BatchImagesGrid({ batches }) {
       delete keys[k];
       queryClient.setQueryData(['batches', String(batchId)], (d) => d && { ...d, images: d.images.map((i) => (i.id === img.id ? fresh : i)) });
       queryClient.invalidateQueries({ queryKey: ['batches'] });
+      queryClient.invalidateQueries({ queryKey: ['generations'] }); // ảnh cũ đã bị tắt (2026-12-04)
     } catch (err) {
       // Máy chủ đã trả lỗi (không phải lỗi mạng): chưa tạo gì, lần sau dùng khoá mới
       if (err?.status) delete keys[k];

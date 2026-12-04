@@ -243,7 +243,7 @@ export default function BatchPage() {
   // edit: { schema, values } từ popup "Sửa nguyên liệu" (đã bấm xác nhận trong popup nên không hỏi lại)
   const regenerate = async (img, edit) => {
     if (!edit) {
-      if (!(await confirm(`Tạo lại ảnh này${img.kind === 'creative' && img.creativeTitle ? ` theo mẫu "${img.creativeTitle}"` : ''}?`, { confirmLabel: 'Tạo lại' }))) return;
+      if (!(await confirm(`Tạo lại ảnh này${img.kind === 'creative' && img.creativeTitle ? ` theo mẫu "${img.creativeTitle}"` : ''}? Ảnh cũ sẽ bị tắt trong Lịch sử tạo ảnh (bật lại được ở tab Đã tắt).`, { confirmLabel: 'Tạo lại' }))) return;
     }
     const keys = regenerateKeys.current;
     keys[img.id] ??= newIdempotencyKey();
@@ -253,6 +253,8 @@ export default function BatchPage() {
       const fresh = await regenerateBatchImage(batch.id, img, keys[img.id], edit);
       delete keys[img.id];
       queryClient.setQueryData(['batches', id], (b) => b && { ...b, images: b.images.map((i) => (i.id === img.id ? fresh : i)) });
+      // Ảnh cũ đã bị tắt ở máy chủ (2026-12-04): lịch sử tạo ảnh tải lại
+      queryClient.invalidateQueries({ queryKey: ['generations'] });
       refresh();
     } catch (err) {
       // Máy chủ đã trả lỗi (không phải lỗi mạng): chưa tạo gì, lần sau dùng khoá mới

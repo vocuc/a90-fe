@@ -136,7 +136,8 @@ export const getBatchImageInputs = (batchId, image) =>
 
 /**
  * Tạo lại một ảnh của lô. Ảnh mới thay vào đúng vị trí cũ (cùng id), status queued:
- * trang tự hỏi lại lô tới khi ảnh xong. Bài đăng đã tạo từ lô không đổi.
+ * trang tự hỏi lại lô tới khi ảnh xong. Ảnh cũ (đã tạo xong) bị máy chủ TẮT trong lịch sử tạo ảnh (2026-12-04),
+ * bài đăng đang chứa ảnh cũ sẽ bỏ qua ảnh đó như ảnh người dùng tự tắt.
  * edit: { schema, values } khi người dùng sửa nguyên liệu; bỏ trống = dùng lại nguyên liệu cũ.
  */
 export function regenerateBatchImage(batchId, image, idempotencyKey, edit) {
