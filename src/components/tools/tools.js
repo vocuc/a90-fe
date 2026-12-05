@@ -2,13 +2,6 @@
 
 export const TOOLS = [
   {
-    slug: 'chen-logo',
-    title: 'Chèn logo',
-    description: 'Cắt ảnh theo tỷ lệ, chèn logo và chữ chìm',
-    type: 'logo',
-    icon: 'branding_watermark',
-  },
-  {
     // Có trang riêng (to), không mở trong ToolDetailPage
     slug: 'tao-anh-theo-lo',
     title: 'Tạo ảnh theo lô',

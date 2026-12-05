@@ -41,7 +41,7 @@ function ToolCard({ to, icon, title, description, locked, lockHint }) {
 export default function ToolsPage() {
   useSeo({
     title: 'Công cụ',
-    description: 'Công cụ trên A51: chèn logo và chữ chìm, tạo ảnh theo lô, đăng bài, tạo đơn GHN từ ảnh.',
+    description: 'Công cụ trên A51: tạo ảnh theo lô, đăng bài, tạo đơn GHN từ ảnh.',
   });
   const { isAuthenticated } = useAuth();
   const { data: me } = useMe();
@@ -66,7 +66,7 @@ export default function ToolsPage() {
     <>
       <header className="sticky top-[60px] z-30 border-b border-surface-container bg-surface-container-lowest/90 px-4 py-3 backdrop-blur-md">
         <h1 className="text-lg font-bold text-on-surface">Công cụ</h1>
-        <p className="text-xs text-on-surface-variant">Chèn logo, tạo ảnh theo lô, đăng bài và quản lý cửa hàng</p>
+        <p className="text-xs text-on-surface-variant">Tạo ảnh theo lô, đăng bài và quản lý cửa hàng</p>
       </header>
 
       <section className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 lg:gap-4">
