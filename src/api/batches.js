@@ -54,9 +54,9 @@ export const mapBatch = (b) => ({
   createdAt: b.created_at,
 });
 
-/** Mới nhất trước, có phân trang. */
-export const listBatches = ({ page = 1, limit = 20 } = {}) =>
-  client.get('/image-batches', { params: { page, per_page: limit } }).then(({ data, meta }) => ({
+/** Mới nhất trước, có phân trang. channel: id kênh | 'none' (lô không theo kênh) | rỗng = tất cả. */
+export const listBatches = ({ page = 1, limit = 20, channel } = {}) =>
+  client.get('/image-batches', { params: { page, per_page: limit, ...(channel ? { channel } : {}) } }).then(({ data, meta }) => ({
     items: data.map(mapBatch),
     page: meta.current_page,
     lastPage: meta.last_page,
@@ -197,5 +197,6 @@ export const deleteBatch = (id) => client.delete(`/image-batches/${id}`);
  * Ảnh trong lịch sử tạo ảnh và bài đăng đã tạo vẫn giữ.
  * POST /image-batches/bulk-delete { all?, batch_ids? } -> { data: { deleted, skipped } }
  */
-export const bulkDeleteBatches = ({ all = false, batchIds = [] }) =>
-  client.post('/image-batches/bulk-delete', all ? { all: true } : { batch_ids: batchIds }).then(({ data }) => data);
+// all + channel: chỉ xoá mọi lô của kênh đang lọc
+export const bulkDeleteBatches = ({ all = false, batchIds = [], channel }) =>
+  client.post('/image-batches/bulk-delete', all ? { all: true, ...(channel ? { channel } : {}) } : { batch_ids: batchIds }).then(({ data }) => data);

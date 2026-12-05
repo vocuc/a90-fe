@@ -14,6 +14,7 @@ import { BATCH_SOURCE, BATCH_STATUS, bulkDeleteBatches, cancelBatch, deleteBatch
 import { IMAGE_STATUS, isImageBusy, newIdempotencyKey } from '../api/social';
 import { AUTO_RESULT_KEY, AUTO_STOP } from '../api/autoBatch';
 import { useConfirm } from '../components/common/ConfirmDialog';
+import ChannelFilter, { CHANNEL_FILTER, readChannelFilter } from '../components/channel/ChannelFilter';
 
 const PAGE_SIZE = 20;
 const POLL_INTERVAL = 5000;
@@ -354,6 +355,21 @@ export default function BatchesPage() {
       },
       { replace: true },
     );
+  // Lọc theo kênh lô tạo cho (?channel=id | none), lô không có "Dùng chung" như nhóm creative
+  const channelParam = readChannelFilter(searchParams);
+  const channel = channelParam === CHANNEL_FILTER.SHARED ? '' : channelParam;
+  const setChannel = (v) => {
+    stopSelecting();
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (v) next.set('channel', v);
+        else next.delete('channel');
+        return next;
+      },
+      { replace: true },
+    );
+  };
   // Chọn nhiều lô: SELECT_MODE.SCHEDULE (lập lịch đăng bài, lô chọn trước đăng trước) hoặc SELECT_MODE.DELETE (xoá nhiều lô)
   const { confirm, alert } = useConfirm();
   const [mode, setMode] = useState(null);
@@ -383,8 +399,8 @@ export default function BatchesPage() {
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/tools'));
 
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['batches'],
-    queryFn: ({ pageParam }) => listBatches({ page: pageParam, limit: PAGE_SIZE }),
+    queryKey: ['batches', 'list', channel || 'all'],
+    queryFn: ({ pageParam }) => listBatches({ page: pageParam, limit: PAGE_SIZE, channel }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
     // Còn lô đang tạo ảnh thì tự cập nhật mỗi 5 giây
@@ -407,14 +423,15 @@ export default function BatchesPage() {
 
   const removeSelected = async () => {
     const count = allSelected ? totalBatches : selected.length;
+    const ofChannel = allSelected && channel ? (channel === CHANNEL_FILTER.NONE ? ' không theo kênh' : ' của kênh đang lọc') : '';
     const ok = await confirm(
-      `Xoá ${allSelected ? `tất cả ${count}` : count} lô? Ảnh trong các lô vẫn còn nguyên trong Lịch sử tạo ảnh, bài đăng đã tạo không đổi. Lô đang tạo ảnh sẽ được giữ lại.`,
+      `Xoá ${allSelected ? `tất cả ${count}` : count} lô${ofChannel}? Ảnh trong các lô vẫn còn nguyên trong Lịch sử tạo ảnh, bài đăng đã tạo không đổi. Lô đang tạo ảnh sẽ được giữ lại.`,
       { confirmLabel: 'Xoá', danger: true },
     );
     if (!ok) return;
     setDeleting(true);
     try {
-      const result = await bulkDeleteBatches(allSelected ? { all: true } : { batchIds: selected.map((b) => b.id) });
+      const result = await bulkDeleteBatches(allSelected ? { all: true, channel } : { batchIds: selected.map((b) => b.id) });
       await queryClient.invalidateQueries({ queryKey: ['batches'] });
       stopSelecting();
       setNotice({ type: 'delete', ...result });
@@ -509,6 +526,7 @@ export default function BatchesPage() {
             </button>
           </div>
         )}
+        <ChannelFilter value={channel} onChange={setChannel} withShared={false} withNone noneLabel="Không theo kênh" />
         <div className="flex items-center justify-between gap-2">
           <div role="tablist" aria-label="Chế độ xem" className="inline-flex rounded-lg bg-surface-container p-0.5">
             {VIEW_OPTIONS.map((o) => (
@@ -586,6 +604,8 @@ export default function BatchesPage() {
               <Skeleton key={i} className="aspect-[3/4]" />
             ))}
           </div>
+        ) : !batches.length && channel ? (
+          <EmptyState icon="burst_mode" message="Không có lô ảnh nào của kênh này." />
         ) : !batches.length ? (
           <EmptyState icon="burst_mode" message="Chưa có lô ảnh nào. Chọn nhiều mẫu AI Creative để tạo ảnh một lần.">
             <div className="mt-2">{createButton}</div>
