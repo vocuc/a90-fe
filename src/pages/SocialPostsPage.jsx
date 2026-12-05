@@ -371,11 +371,20 @@ export default function SocialPostsPage() {
             </button>
           </p>
         )}
-        {pendingCount > 0 && (
-          <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+        {/* Bấm -> lọc trạng thái pending_review (bài lỗi chờ sửa / đăng lại); đang lọc rồi thì ẩn (2026-12-05) */}
+        {pendingCount > 0 && status !== POST_STATUS.PENDING_REVIEW && (
+          <button
+            type="button"
+            onClick={() => setParam('status', POST_STATUS.PENDING_REVIEW)}
+            className="flex w-full items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-left text-xs font-semibold text-amber-800 hover:bg-amber-100"
+          >
             <Icon name="edit_note" className="text-base" />
-            Có {pendingCount} bài đang chờ bạn xem lại và đăng.
-          </p>
+            <span className="flex-1">Có {pendingCount} bài đang chờ bạn xem lại và đăng.</span>
+            <span className="flex items-center gap-0.5 font-bold underline">
+              Xem danh sách
+              <Icon name="chevron_right" className="text-base" />
+            </span>
+          </button>
         )}
         {error ? (
           <ErrorState error={error} onRetry={refetch} />
