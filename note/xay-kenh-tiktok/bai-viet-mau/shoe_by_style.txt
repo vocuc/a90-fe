@@ -19,7 +19,7 @@ outfit OOTD ĐÚNG GU (outfit_tags) + cùng nhóm loại giày (tags.kieu), Flow
 - Mỗi sản phẩm 2 slide:
   1. Slide sản phẩm: ảnh tạo mới nhất của kênh, dải tối phía trên: "LOOK k" (hồng), TÊN OUTFIT trên OOTD (worker phối đồ
      gửi kèm khi nộp ảnh, lưu generations.outfit_title), "PHỐI CÙNG" (hồng) + nhãn giày (product.ai_label).
-  2. Slide outfit: người mẫu mặc outfit đó đi đúng đôi giày + mã "MS<id outfit OOTD>" giữa phía trên theo template chữ.
+  2. Slide outfit: người mẫu mặc outfit đó đi đúng đôi giày + mã "MS<số thứ tự>" (MS1, MS2...; bỏ id outfit 2026-12-05) giữa phía trên theo template chữ.
 
 GU: 5 GU = 5 tag phong_cach sản phẩm A51 -> hashtag OOTD đứng đầu outfit.tags: sang_chanh = gu SEXY -> sexy (+ sangchanh phụ), nhe_nhang -> nutinh, tre_trung -> tretrung, ca_tinh -> streetstyle, basic -> basic.
 
