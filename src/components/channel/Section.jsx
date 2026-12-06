@@ -2,8 +2,9 @@
 export default function Section({ title, subtitle, action, children }) {
   return (
     <section className="space-y-3 rounded-2xl border border-outline-variant/40 p-4">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
+      {/* Màn hẹp: nút bên phải (action) xuống dòng thay vì ép tiêu đề */}
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="min-w-[10rem] flex-1">
           <h2 className="text-base font-bold text-on-surface">{title}</h2>
           {subtitle && <p className="text-xs text-on-surface-variant">{subtitle}</p>}
         </div>

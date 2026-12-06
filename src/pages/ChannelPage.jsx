@@ -143,7 +143,7 @@ function ChannelSwitcher({ id, tab }) {
       aria-label="Chuyển kênh"
       value={String(id)}
       onChange={(e) => navigate(`/channels/${e.target.value}?tab=${tab}`)}
-      className="h-8 max-w-[40vw] shrink-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-2 text-xs font-semibold text-on-surface"
+      className="h-8 max-w-[30vw] shrink-0 rounded-lg sm:max-w-[40vw] border border-outline-variant bg-surface-container-lowest px-2 text-xs font-semibold text-on-surface"
     >
       {data.items.map((c) => (
         <option key={c.id} value={c.id}>
@@ -177,18 +177,23 @@ function ChannelView({ id }) {
           {/* Chủ đề dùng chung mọi kênh (2026-12-04): trang riêng của shop */}
           <Link
             to="/seller/topics"
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-outline-variant/60 px-3 text-xs font-bold text-on-surface hover:border-primary hover:text-primary"
+            aria-label="Chủ đề"
+            title="Chủ đề"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-outline-variant/60 px-2 text-xs font-bold text-on-surface hover:border-primary hover:text-primary sm:px-3"
           >
             <Icon name="tag" className="text-base" />
-            Chủ đề
+            {/* Điện thoại: chỉ icon để tên kênh không bị ép */}
+            <span className="hidden sm:inline">Chủ đề</span>
           </Link>
           {channel && (
             <Link
               to={`/posts?channel=${channel.id}`}
-              className="mr-2 flex h-8 shrink-0 items-center gap-1 rounded-lg border border-primary px-3 text-xs font-bold text-primary hover:bg-primary-fixed/30"
+              aria-label="Bài đăng"
+              title="Bài đăng"
+              className="mr-2 flex h-8 shrink-0 items-center gap-1 rounded-lg border border-primary px-2 text-xs font-bold text-primary hover:bg-primary-fixed/30 sm:px-3"
             >
               <Icon name="calendar_month" className="text-base" />
-              Bài đăng
+              <span className="hidden sm:inline">Bài đăng</span>
             </Link>
           )}
         </div>

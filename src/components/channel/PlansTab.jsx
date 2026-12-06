@@ -286,10 +286,11 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
   const hasPostImages = postImages.length > 0;
 
   return (
-    <li className={`flex gap-3 rounded-xl border border-outline-variant/40 p-2 ${cancelled ? 'opacity-50' : ''}`}>
+    <li className={`flex gap-2 rounded-xl border border-outline-variant/40 p-2 sm:gap-3 ${cancelled ? 'opacity-50' : ''}`}>
       <div className="flex shrink-0 gap-1">
-        {postImages.slice(0, 3).map((img) => (
-          <div key={img.id} className="relative h-16 w-12 overflow-hidden rounded-lg bg-surface-container">
+        {/* Điện thoại chỉ hiện ảnh đầu để chừa chỗ cho chữ; từ sm hiện tới 3 ảnh */}
+        {postImages.slice(0, 3).map((img, i) => (
+          <div key={img.id} className={`relative h-16 w-12 overflow-hidden rounded-lg bg-surface-container ${i > 0 ? 'hidden sm:block' : ''}`}>
             {img.thumb_url && <img src={img.thumb_url} alt="" className="size-full object-cover" loading="lazy" />}
           </div>
         ))}
@@ -307,8 +308,8 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
             Lô ảnh
           </div>
         )}
-        {!hasPostImages && item.images.slice(0, 3).map((img) => (
-          <div key={img.ref} className="relative h-16 w-12 overflow-hidden rounded-lg bg-surface-container">
+        {!hasPostImages && item.images.slice(0, 3).map((img, i) => (
+          <div key={img.ref} className={`relative h-16 w-12 overflow-hidden rounded-lg bg-surface-container ${i > 0 ? 'hidden sm:block' : ''}`}>
             {img.thumb_url && <img src={img.thumb_url} alt="" className="size-full object-cover" loading="lazy" />}
             {img.text && <Icon name="text_fields" className="absolute right-0.5 top-0.5 rounded bg-black/50 text-xs text-white" />}
           </div>
