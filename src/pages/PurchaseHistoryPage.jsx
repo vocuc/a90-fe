@@ -187,7 +187,16 @@ function HistoryCard({ kind, order, output, onView }) {
         )}
         {order.outfit_id && (
           <p className="text-[11px] text-outline" title="Outfit OOTD worker phối đồ đã vẽ">
-            Outfit ID: <span className="font-semibold text-on-surface">{order.outfit_id}</span>
+            Outfit ID:{' '}
+            <a
+              href={`https://otd.a51.vn/?tags=${order.outfit_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Mở outfit trên OOTD (tab mới)"
+              className="font-semibold text-primary hover:underline"
+            >
+              {order.outfit_id}
+            </a>
           </p>
         )}
         {order.channel && (
