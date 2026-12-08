@@ -312,6 +312,17 @@ function BatchImagesGrid({ batches }) {
                 >
                   Lô #{b.id}
                 </Link>
+                {img.outfitId && (
+                  <a
+                    href={`https://otd.a51.vn/?tags=${img.outfitId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Mở outfit trên OOTD (tab mới)"
+                    className="absolute left-1.5 top-7 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-black/80"
+                  >
+                    Outfit #{img.outfitId}
+                  </a>
+                )}
                 {canRegenerate && !busy && (
                   <button
                     type="button"

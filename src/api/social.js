@@ -103,6 +103,8 @@ export const mapImage = (img) => ({
   errorCode: img.error_code ?? null,
   // creative | outfit_cover | outfit (ảnh lô phối đồ: không sửa nguyên liệu)
   kind: img.kind ?? 'creative',
+  // Outfit OOTD worker phối đồ đã vẽ ảnh này (null = không phải ảnh outfit)
+  outfitId: img.outfit_id ?? null,
   creativeSlug: null,
   creativeTitle: null,
   ...mapCreative(img.creative),
