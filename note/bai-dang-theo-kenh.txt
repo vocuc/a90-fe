@@ -1,0 +1,75 @@
+BÀI ĐĂNG THEO KÊNH - mọi chỗ tạo bài đều phải chọn kênh, ảnh chỉ lấy của đúng kênh
+Ngày: 2026-12-08. Trạng thái: ĐẶC TẢ, CHỜ DUYỆT (chưa code).
+
+1. MỤC ĐÍCH
+- Mỗi kênh có decor / tông ảnh riêng (kênh 1 đỏ đen, kênh 3 đen + sàn gỗ nâu...). Bài của kênh nào chỉ được dùng ảnh tạo
+  cho kênh đó, không lẫn ảnh kênh khác.
+- Hiện tại bài nhận kênh gián tiếp qua worker (SocialPost::booted: worker_id -> kênh của worker), ảnh không lọc kênh.
+  Sau thay đổi: người dùng chọn KÊNH, A51 tự lấy worker của kênh, ảnh kiểm tra theo kênh.
+
+2. QUY TẮC CHUNG
+2.1 "Ảnh của kênh K" = generation_outputs có generations.channel_id = K (ảnh dùng được: xong, chưa tắt, đúng shop).
+    "Lô của kênh K" = image_batches.channel_id = K.
+2.2 Ảnh / lô chưa gắn kênh (channel_id null) KHÔNG dùng cho bài nào (người dùng chốt 2026-12-08). Muốn dùng thì phải gắn
+    kênh trước (nút "Gắn kênh", mục 5 - làm sau, ngoài phạm vi lần này nếu người dùng không yêu cầu).
+2.3 Kênh chọn được = kênh của shop đang bật (channels.is_active) và có worker đăng bài đang gắn cho shop. Kênh không có
+    worker / worker tắt: không hiện trong ô chọn, gửi lên thì 422 "Kênh chưa có worker đăng bài hoặc worker đang tắt."
+2.4 Bài đã có kênh KHÔNG đổi sang kênh khác (người dùng chốt 2026-12-08). Gửi channel_id khác -> 422
+    "Bài thuộc kênh X, không đổi kênh được." Muốn đăng kênh khác: tạo bài mới.
+2.5 worker_id của bài = worker của kênh, A51 tự gán, người dùng không chọn worker nữa. Đổi worker của kênh (trang Kênh)
+    thì bài CHƯA được worker nhận (queued / pending_review) đi theo worker mới; bài worker đang làm giữ nguyên.
+2.6 Thông báo lỗi ảnh sai kênh: "Ảnh #n không thuộc kênh <tên kênh>." (bài ảnh / video thủ công / sửa bài).
+
+3. TỪNG CHỖ TẠO / SỬA BÀI
+3.1 Tạo bài từ ảnh (POST /social/posts/from-images; trang Tạo bài đăng SocialNewPage + nút "Tạo bài đăng" ở trang lô)
+    - Thêm channel_id BẮT BUỘC. Mọi ảnh phải là ảnh của kênh đó.
+    - Từ trang lô: kênh = kênh của lô, chọn sẵn và khoá. Lô chưa có kênh: nút "Tạo bài đăng" tắt, ghi chú "Lô chưa gắn kênh".
+    - SocialNewPage: ô Kênh ở đầu trang; ô chọn ảnh chỉ hiện ảnh của kênh đã chọn (chưa chọn kênh thì chưa hiện ảnh).
+      Đổi kênh -> bỏ các ảnh đã chọn không thuộc kênh mới.
+    - Bài tạo ra có channel_id + worker_id ngay (trước đây chờ tới lúc bấm Đăng).
+3.2 Lập lịch đăng nhiều lô (POST /social/posts/schedule-batches; ScheduleBatchesDialog)
+    - Thay worker_id bằng channel_id. Mọi lô gửi lên phải là lô của kênh; lô sai kênh / chưa có kênh -> 422 liệt kê tên lô.
+    - Dialog: ô "Kênh" thay ô "Worker đăng bài"; lô đang chọn không thuộc kênh thì báo trước khi gửi.
+3.3 Tạo video - tab tự động (POST /social/videos/auto)
+    - Thay worker_id bằng channel_id. Chọn sản phẩm + ảnh chỉ trong ảnh của kênh (countsPerProduct / productImagesForVideo
+      truyền kênh). Không sản phẩm nào đủ ảnh của kênh -> dừng như hiện nay (STOP_NOT_ENOUGH_IMAGES), lời báo ghi rõ "của kênh".
+3.4 Tạo video - tab thủ công (POST /social/videos; GET /social/videos/images)
+    - Thay worker_id bằng channel_id. GET /videos/images thêm channel_id bắt buộc, chỉ trả ảnh của kênh (cả lọc theo sản phẩm).
+    - Ảnh gửi lên phải là ảnh của kênh.
+3.5 Soạn / đăng / sửa bài (PUT /social/posts/{id}/publish; PUT /social/videos/{id}; trang SocialPostPage)
+    - Thay worker_id bằng channel_id. Bài đã có kênh: ô Kênh hiện tên kênh, khoá (2.4). Bài cũ chưa có kênh: bắt chọn kênh.
+    - Mọi ảnh của bài (kể cả ảnh đã có sẵn từ trước) phải là ảnh của kênh. Bài cũ có ảnh không thuộc kênh: không đăng được
+      tới khi thay ảnh đó (báo đúng ảnh #n). Ảnh tải lên thay ảnh lỗi (tai-anh-len-thay-anh-loi.txt, ảnh không có generation)
+      vẫn được, coi như thuộc kênh của bài.
+    - Bỏ nhớ "worker lần trước" ở localStorage (readWorkerPref) -> nhớ "kênh lần trước" cho bài chưa có kênh.
+3.6 Bài từ kế hoạch kênh (ChannelPlanService) - đã theo kênh của kỳ. Bài video video_type_01 đã sửa 2026-12-08 (chỉ ảnh
+    của kênh). Kiểm tra thêm: bài ảnh do lệnh gửi ảnh bằng ref -> ảnh phải là ảnh của kênh (hiện chỉ kiểm tra đúng shop).
+3.7 API ảnh cho worker phone-video (GET /api/v1/video-images)
+    - Kênh = kênh có worker_id = worker gọi. Worker chưa thuộc kênh -> 409 WORKER_NO_CHANNEL "Worker chưa thuộc kênh nào."
+    - Chỉ chọn sản phẩm + ảnh của kênh đó.
+
+4. API - TÓM TẮT THAY ĐỔI
+- Các API ở 3.1-3.5: nhận channel_id (bắt buộc), bỏ hẳn worker_id; thiếu channel_id -> 422 "Chọn kênh.".
+  FE + BE phải deploy cùng lúc.
+- SocialPostResource: trả channel { id, name } (thêm nếu chưa có).
+- GET /social/videos/images: thêm channel_id bắt buộc.
+- Không cần migration (social_posts.channel_id, generations.channel_id, image_batches.channel_id đã có).
+
+5. NGOÀI PHẠM VI (làm sau nếu người dùng muốn)
+- Nút "Gắn kênh" cho ảnh / lô cũ chưa có kênh (trang lô, trang Lịch sử tạo ảnh).
+- Bộ lọc kênh ở trang danh sách bài đăng đã có (channel_id), giữ nguyên.
+
+6. FRONTEND (a90-fe)
+- Dùng lại ChannelSelect (src/components/channel/ChannelFilter) - chỉ liệt kê kênh đủ điều kiện 2.3, nhãn "Kênh" (kèm tên
+  worker nhỏ bên cạnh để dễ nhận).
+- Thay WorkerSelect ở: VideoPostDialogs (tự động + thủ công), ScheduleBatchesDialog, SocialPostPage; thêm ô Kênh ở
+  SocialNewPage; BatchPage truyền kênh của lô.
+- src/api/social.js: createPostFromImages, scheduleBatches, auto/store/update video, publishPost, listVideoImages gửi channelId.
+
+7. TEST (a90.local)
+- Mỗi API ở 3.1-3.5, 3.7: ảnh / lô của kênh khác -> 422; ảnh / lô chưa có kênh -> 422; đúng kênh -> tạo được, bài có
+  channel_id + worker_id của kênh.
+- Đổi kênh bài đã có kênh -> 422. Kênh không có worker / tắt -> 422.
+- Tạo video tự động: sản phẩm chỉ đủ ảnh ở kênh khác -> không chọn.
+- Kế hoạch: bài ảnh gửi ref ảnh kênh khác -> bị từ chối.
+- Chạy toàn bộ test suite.
