@@ -24,6 +24,8 @@ KHÔNG images, KHÔNG text_template_id). Hook = TIÊU ĐỀ (A51 tự lấy, ng�
 Duyệt kỳ (hoặc tự duyệt) -> A51 tạo 1 LÔ TỰ ĐỘNG cho sản phẩm (AutoBatchService: nhóm Creative ít lượt tạo nhất với sản
 phẩm, mỗi Creative 1 ảnh, chèn logo nếu shop có logo) -> bài ở trạng thái Đang chuẩn bị, ảnh xong thì vào hàng chờ đăng
 (tiêu đề + hashtag của kế hoạch). Làm lại bài -> tạo lô tự động MỚI.
+CẬP NHẬT 2026-12-08 (note/kho-nguyen-lieu.txt): duyệt kỳ lấy LÔ KHO đã vẽ sẵn của sản phẩm cho kênh trước (bài vào hàng chờ
+ngay), hết kho mới tạo lô mới; làm lại bài cùng sản phẩm GIỮ lô cũ, chỉ viết lại nội dung.
 Kiểm tra khi gửi (rejected): thiếu product_batch.product_id; sản phẩm không phải của shop / đang tắt; sản phẩm không ghép được
 nhóm Creative nào; shop chưa gắn worker tạo ảnh; có images; slot video; trùng hook + sản phẩm với bài khác của kênh.
 

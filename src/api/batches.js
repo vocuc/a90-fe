@@ -34,6 +34,21 @@ export const BATCH_SOURCE = {
   OUTFIT: 'outfit',
 };
 
+// Lô kho (note/kho-nguyen-lieu.txt): worker tạo ảnh rảnh tạo sẵn cho sản phẩm x kênh, bài unboxing lấy dùng khi duyệt kỳ
+export const BATCH_STOCK = {
+  WAITING: 'waiting',
+  READY: 'ready',
+  USED: 'used',
+  FAILED: 'failed',
+};
+
+export const BATCH_STOCK_LABEL = {
+  [BATCH_STOCK.WAITING]: 'Đang vẽ',
+  [BATCH_STOCK.READY]: 'Sẵn sàng',
+  [BATCH_STOCK.USED]: 'Đã dùng',
+  [BATCH_STOCK.FAILED]: 'Lỗi',
+};
+
 // Lô tự động (note/auto-tao-lo.txt): product / group null khi lô tạo tay hoặc đã xoá sản phẩm / nhóm
 export const mapBatch = (b) => ({
   id: b.id,
@@ -41,6 +56,9 @@ export const mapBatch = (b) => ({
   source: b.source ?? BATCH_SOURCE.MANUAL,
   product: b.product ? { id: b.product.id, name: b.product.name, coverUrl: b.product.cover_url } : null,
   group: b.group ?? null,
+  channel: b.channel ?? null,
+  // Lô kho: { state, usedAt, postId (bài đã dùng lô) }; null = lô thường
+  stock: b.stock ? { state: b.stock.state, usedAt: b.stock.used_at ?? null, postId: b.stock.post_id ?? null } : null,
   // Tiêu đề lô: lô phối đồ = hook bìa do worker gửi kèm ảnh bìa; null khi chưa có
   title: b.title ?? null,
   imageCount: b.image_count ?? 0,
@@ -54,14 +72,16 @@ export const mapBatch = (b) => ({
   createdAt: b.created_at,
 });
 
-/** Mới nhất trước, có phân trang. channel: id kênh | 'none' (lô không theo kênh) | rỗng = tất cả. */
-export const listBatches = ({ page = 1, limit = 20, channel } = {}) =>
-  client.get('/image-batches', { params: { page, per_page: limit, ...(channel ? { channel } : {}) } }).then(({ data, meta }) => ({
-    items: data.map(mapBatch),
-    page: meta.current_page,
-    lastPage: meta.last_page,
-    total: meta.total,
-  }));
+/** Mới nhất trước, có phân trang. channel: id kênh | 'none' (lô không theo kênh) | rỗng = tất cả. stock: chỉ lô kho. */
+export const listBatches = ({ page = 1, limit = 20, channel, stock = false } = {}) =>
+  client
+    .get('/image-batches', { params: { page, per_page: limit, ...(channel ? { channel } : {}), ...(stock ? { stock: 1 } : {}) } })
+    .then(({ data, meta }) => ({
+      items: data.map(mapBatch),
+      page: meta.current_page,
+      lastPage: meta.last_page,
+      total: meta.total,
+    }));
 
 export const getBatch = (id) => client.get(`/image-batches/${id}`).then(({ data }) => mapBatch(data));
 

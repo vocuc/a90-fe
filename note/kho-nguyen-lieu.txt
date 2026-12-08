@@ -1,0 +1,99 @@
+KHO NGUYÊN LIỆU SẢN PHẨM (ẢNH + VIDEO GOOGLE FLOW)
+==================================================
+
+Ngày: 2026-12-08. Trạng thái: ĐÃ LÀM phần ẢNH (2026-12-08), chưa deploy / chưa chạy migrate. Video chưa làm.
+Code: migration 2026_12_08_100000_add_stock_state_to_image_batches, App\Services\StockBatchService,
+App\Listeners\RefreshStockBatches, WorkerStockBatchController (POST /v1/stock-batches/fill), WorkerJobService::claim (lô kho
+xếp sau), ChannelPlanService (productBatch / redo giữ lô), ProductTagService (stock_ready), test ChannelPlanTest
+test_unboxing_takes_ready_stock_batch_and_redo_keeps_it. Frontend: /batches nhãn Kho + nút lọc "Lô kho" (?stock=1).
+Worker: tao-anh/image-worker/ImageGenerate.py (KHO_SO_LO, stock_fill). Skill: lap-ke-hoach (stock_ready).
+Backend: D:\OSPanel\home\a90.local. Worker: D:\FlowKit\tao-anh\image-worker. Frontend: D:\a90-fe.
+
+0. NGƯỜI DÙNG ĐÃ CHỐT
+----------------------------------------
+- Nguyên liệu = ảnh tạo từ Creative theo nhóm như cũ (lô tự động ở /batches) + video tạo trên Google Flow từ ảnh đó.
+  GIAI ĐOẠN 1 chỉ làm ẢNH. Video làm sau (mục 7).
+- Tự động tạo, không cần duyệt. Dùng Creative / nhóm Creative hiện có, image-worker vẽ như cũ.
+- Bài "Unbox - basic" (sample_key unboxing) KHÔNG tạo lô lúc duyệt kỳ nữa mà lấy lô đã tạo sẵn trong kho.
+- Kho tính THEO KÊNH: mỗi sản phẩm x kênh giữ sẵn K lô, vẽ bằng nhóm Creative của kênh đó (dùng chung + riêng kênh).
+- K cấu hình trong .env của worker. Đủ K thì dừng; khi có sản phẩm x kênh thiếu thì làm tiếp.
+- Lô đã dùng cho 1 bài thì không dùng lại. "Làm lại bài" chỉ viết lại nội dung, GIỮ lô cũ (bài chưa đăng).
+- Kho hết lô khi duyệt kỳ -> tạo lô mới và chờ vẽ như hiện tại.
+- Ảnh lô tạo tay / lô phối đồ / lô bài đang chờ được worker làm TRƯỚC ảnh lô kho.
+- Lô có ảnh lỗi KHÔNG được vào kho.
+
+1. DỮ LIỆU (A51)
+----------------------------------------
+Bảng image_batches thêm:
+- channel_id   null | kênh mà lô kho thuộc về (nhóm Creative đã dùng là của kênh này)
+- stock_state  null (không phải lô kho) | waiting (đang vẽ) | ready (xong hết, chưa dùng) | used (đã gắn bài) | failed
+- stock_used_at
+
+Chuyển trạng thái:
+- Tạo lô kho -> waiting.
+- Mọi ảnh của lô completed -> ready.
+- Có ảnh failed -> failed (VĨNH VIỄN ra khỏi kho, kể cả khi chủ shop tạo lại ảnh ở /batches). Lô vẫn ở /batches như lô thường.
+- Gắn vào bài unboxing -> used (+ stock_used_at). Bài đã gắn rồi thì thôi, không trả lô về kho kể cả khi xoá bài.
+- Chủ shop xoá lô ở /batches -> mất khỏi kho (thiếu thì worker tự tạo bù).
+
+Số lô ĐANG TÍNH của 1 sản phẩm x kênh = số lô kho waiting + ready.
+
+2. TẠO LÔ KHO (worker kích hoạt)
+----------------------------------------
+.env image-worker: KHO_SO_LO=K (0 hoặc không có = không tạo kho).
+Khi GET việc trả 204 (worker rảnh) và K > 0, worker gọi:
+
+POST /api/v1/stock-batches/fill   { target: K }
+  -> 201 { data: { batch_id, product_id, channel_id } }   đã tạo 1 lô kho
+  -> 204                                                   mọi sản phẩm x kênh đã đủ K (hoặc không ghép được gì)
+
+A51 chọn 1 cặp sản phẩm x kênh:
+- Chỉ các shop được gắn cho worker này, bỏ shop đang tạm dừng worker (users.workers_paused_at).
+- Kênh: mọi kênh ĐANG HOẠT ĐỘNG của shop (channels.is_active = true). Sản phẩm: đang bật, ghép được với ít nhất 1 nhóm Creative dùng cho kênh
+  (cùng luật AutoBatchService::preview với channelId).
+- Cặp có số lô đang tính < K, ít lô nhất trước, cùng số thì sản phẩm cũ hơn trước.
+- Tạo 1 lô tự động (AutoBatchService::create, productIds=[id], channelId, chèn logo nếu shop có logo), đánh dấu waiting.
+- Khoá theo shop khi chọn + tạo để 2 worker cùng gọi không tạo trùng.
+Mỗi lần gọi chỉ tạo 1 lô; worker nhận việc vẽ lô đó xong, rảnh lại thì gọi tiếp -> tự dừng khi đủ, tự chạy lại khi có
+sản phẩm mới / lô bị dùng / lô lỗi.
+
+3. ƯU TIÊN KHI WORKER NHẬN VIỆC
+----------------------------------------
+WorkerJobService::claim: ảnh thuộc lô kho (stock_state waiting) xếp SAU mọi ảnh khác. Lô kho đang vẽ dở mà có việc tay
+mới thì việc tay được giao trước.
+
+4. BÀI UNBOX - BASIC
+----------------------------------------
+Duyệt kỳ (hoặc tự duyệt), bài có product_batch { product_id }:
+- Có lô kho ready của đúng sản phẩm x kênh -> lấy lô cũ nhất, chuyển used, gắn image_batch_id, chép ảnh vào bài,
+  bài vào hàng chờ đăng ngay (không qua Đang chuẩn bị).
+- Không có -> làm như hiện tại: tạo lô tự động mới, bài Đang chuẩn bị, lô xong thì vào hàng chờ. Lô này KHÔNG phải lô kho.
+- Bài vẫn ĐI THEO LÔ như hiện tại (sửa / cắt / xoá ảnh ở /batches thì ảnh bài chép lại).
+"Làm lại bài" (redo) của bài unboxing: chỉ viết lại tiêu đề / caption / hashtag, GIỮ image_batch_id. Bỏ đoạn tạo lô mới.
+
+Lập kế hoạch (/lap-ke-hoach):
+- API danh sách sản phẩm cho lệnh (kehoach.py products) trả thêm stock_ready = số lô kho ready của sản phẩm cho kênh.
+- Skill lap-ke-hoach: bài unboxing ưu tiên sản phẩm có stock_ready > 0; không chặn sản phẩm stock_ready = 0 (vẫn tạo lô
+  mới khi duyệt). Một kỳ không dùng quá stock_ready bài unboxing cho cùng 1 sản phẩm nếu còn sản phẩm khác có kho.
+
+5. GIAO DIỆN
+----------------------------------------
+- /batches: lô kho có nhãn "Kho · <tên kênh> · Đang vẽ / Sẵn sàng / Đã dùng (link bài) / Lỗi"; bộ lọc "Lô kho".
+- KHÔNG hiện số lô kho ở trang sản phẩm / kênh: chỉ nhãn ở /batches.
+
+6. FLOWKIT
+----------------------------------------
+- image-worker: đọc KHO_SO_LO trong workers/<name>.env; khi rảnh gọi /stock-batches/fill; 204 thì chờ như lúc không có việc.
+  Không đổi phần vẽ ảnh (Flow, profile, hạn mức, khoá Chrome, phóng 2K).
+- Flow hết hạn mức ở mọi profile (FLOW_QUOTA_EXCEEDED, đang ngừng nhận việc 2h) -> cũng không gọi fill.
+
+7. VIDEO (LÀM SAU, ghi lại hướng)
+----------------------------------------
+- Worker mới dùng chung phần điều khiển Flow của image-worker, chạy Veo "Frames to video" với khung đầu = ảnh trong lô kho.
+- Video lưu vào kho cùng lô / sản phẩm x kênh; hạn mức video đếm riêng với ảnh.
+- Chi tiết (số clip, prompt chuyển động, bài nào dùng) bàn sau.
+
+8. CÂU HỎI ĐÃ CHỐT
+----------------------------------------
+A. Tạo kho cho mọi kênh đang hoạt động của shop.
+B. Chỉ hiện nhãn ở /batches.

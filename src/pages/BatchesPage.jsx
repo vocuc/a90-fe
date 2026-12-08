@@ -10,7 +10,7 @@ import ImageViewer from '../components/common/ImageViewer';
 import ActionBar from '../components/common/ActionBar';
 import ScheduleBatchesDialog from '../components/batch/ScheduleBatchesDialog';
 import CropImageDialog from '../components/batch/CropImageDialog';
-import { BATCH_SOURCE, BATCH_STATUS, bulkDeleteBatches, cancelBatch, deleteBatch, getBatch, listBatches, regenerateBatchImage } from '../api/batches';
+import { BATCH_SOURCE, BATCH_STATUS, BATCH_STOCK, BATCH_STOCK_LABEL, bulkDeleteBatches, cancelBatch, deleteBatch, getBatch, listBatches, regenerateBatchImage } from '../api/batches';
 import { IMAGE_STATUS, isImageBusy, newIdempotencyKey } from '../api/social';
 import { AUTO_RESULT_KEY, AUTO_STOP } from '../api/autoBatch';
 import { useConfirm } from '../components/common/ConfirmDialog';
@@ -119,6 +119,7 @@ function BatchCard({ batch, selecting = false, order = -1, showOrder = true, onT
           </span>
         </div>
         {batch.title && <p className="line-clamp-2 pr-8 text-xs font-semibold text-primary">{batch.title}</p>}
+        {batch.stock && <StockLabel batch={batch} />}
         {(batch.source === BATCH_SOURCE.AUTO || batch.source === BATCH_SOURCE.OUTFIT) && (
           <p className="flex min-w-0 items-center gap-1 pr-8 text-xs text-on-surface-variant">
             {batch.source === BATCH_SOURCE.OUTFIT ? (
@@ -161,6 +162,33 @@ function BatchCard({ batch, selecting = false, order = -1, showOrder = true, onT
         <Icon name={deleting ? 'progress_activity' : 'delete'} className={`text-lg ${deleting ? 'animate-spin' : ''}`} />
       </button>
     </div>
+  );
+}
+
+const STOCK_STYLE = {
+  [BATCH_STOCK.WAITING]: 'bg-sky-100 text-sky-700',
+  [BATCH_STOCK.READY]: 'bg-emerald-100 text-emerald-700',
+  [BATCH_STOCK.USED]: 'bg-surface-container-high text-on-surface-variant',
+  [BATCH_STOCK.FAILED]: 'bg-error-container text-on-error-container',
+};
+
+/** Nhãn lô kho (note/kho-nguyen-lieu.txt): "Kho · kênh · trạng thái", lô đã dùng có link tới bài. */
+function StockLabel({ batch }) {
+  const { state, postId } = batch.stock;
+  return (
+    <p className="flex min-w-0 flex-wrap items-center gap-1 pr-8 text-xs text-on-surface-variant">
+      <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Kho</span>
+      {batch.channel?.name && <span className="truncate">{batch.channel.name}</span>}
+      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${STOCK_STYLE[state] ?? ''}`}>
+        {BATCH_STOCK_LABEL[state] ?? state}
+      </span>
+      {postId && (
+        // z-10: nằm trên lớp bấm mở lô của Link
+        <Link to={`/posts/${postId}`} className="relative z-10 shrink-0 font-semibold text-primary hover:underline">
+          Bài #{postId}
+        </Link>
+      )}
+    </p>
   );
 }
 
@@ -369,6 +397,20 @@ export default function BatchesPage() {
   // Lọc theo kênh lô tạo cho (?channel=id | none), lô không có "Dùng chung" như nhóm creative
   const channelParam = readChannelFilter(searchParams);
   const channel = channelParam === CHANNEL_FILTER.SHARED ? '' : channelParam;
+  // Chỉ lô kho (?stock=1)
+  const stockOnly = searchParams.get('stock') === '1';
+  const setStockOnly = (on) => {
+    stopSelecting();
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (on) next.set('stock', '1');
+        else next.delete('stock');
+        return next;
+      },
+      { replace: true },
+    );
+  };
   const setChannel = (v) => {
     stopSelecting();
     setSearchParams(
@@ -410,8 +452,8 @@ export default function BatchesPage() {
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/tools'));
 
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['batches', 'list', channel || 'all'],
-    queryFn: ({ pageParam }) => listBatches({ page: pageParam, limit: PAGE_SIZE, channel }),
+    queryKey: ['batches', 'list', channel || 'all', stockOnly ? 'stock' : 'any'],
+    queryFn: ({ pageParam }) => listBatches({ page: pageParam, limit: PAGE_SIZE, channel, stock: stockOnly }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
     // Còn lô đang tạo ảnh thì tự cập nhật mỗi 5 giây
@@ -433,16 +475,18 @@ export default function BatchesPage() {
   };
 
   const removeSelected = async () => {
-    const count = allSelected ? totalBatches : selected.length;
-    const ofChannel = allSelected && channel ? (channel === CHANNEL_FILTER.NONE ? ' không theo kênh' : ' của kênh đang lọc') : '';
+    // Đang lọc lô kho: API xoá tất cả không lọc kho -> chỉ xoá các lô đã chọn (đã tải)
+    const useAll = allSelected && !stockOnly;
+    const count = useAll ? totalBatches : selected.length;
+    const ofChannel = useAll && channel ? (channel === CHANNEL_FILTER.NONE ? ' không theo kênh' : ' của kênh đang lọc') : '';
     const ok = await confirm(
-      `Xoá ${allSelected ? `tất cả ${count}` : count} lô${ofChannel}? Ảnh trong các lô vẫn còn nguyên trong Lịch sử tạo ảnh, bài đăng đã tạo không đổi. Lô đang tạo ảnh sẽ được giữ lại.`,
+      `Xoá ${useAll ? `tất cả ${count}` : count} lô${ofChannel}? Ảnh trong các lô vẫn còn nguyên trong Lịch sử tạo ảnh, bài đăng đã tạo không đổi. Lô đang tạo ảnh sẽ được giữ lại.`,
       { confirmLabel: 'Xoá', danger: true },
     );
     if (!ok) return;
     setDeleting(true);
     try {
-      const result = await bulkDeleteBatches(allSelected ? { all: true, channel } : { batchIds: selected.map((b) => b.id) });
+      const result = await bulkDeleteBatches(useAll ? { all: true, channel } : { batchIds: selected.map((b) => b.id) });
       await queryClient.invalidateQueries({ queryKey: ['batches'] });
       stopSelecting();
       setNotice({ type: 'delete', ...result });
@@ -537,7 +581,20 @@ export default function BatchesPage() {
             </button>
           </div>
         )}
-        <ChannelFilter value={channel} onChange={setChannel} withShared={false} withNone noneLabel="Không theo kênh" />
+        <div className="flex flex-wrap items-center gap-2">
+          <ChannelFilter value={channel} onChange={setChannel} withShared={false} withNone noneLabel="Không theo kênh" />
+          <button
+            type="button"
+            aria-pressed={stockOnly}
+            onClick={() => setStockOnly(!stockOnly)}
+            className={`flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-bold ${
+              stockOnly ? 'border-amber-500 bg-amber-100 text-amber-800' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'
+            }`}
+          >
+            <Icon name="inventory_2" className="text-sm" />
+            Lô kho
+          </button>
+        </div>
         <div className="flex items-center justify-between gap-2">
           <div role="tablist" aria-label="Chế độ xem" className="inline-flex rounded-lg bg-surface-container p-0.5">
             {VIEW_OPTIONS.map((o) => (
@@ -615,6 +672,8 @@ export default function BatchesPage() {
               <Skeleton key={i} className="aspect-[3/4]" />
             ))}
           </div>
+        ) : !batches.length && stockOnly ? (
+          <EmptyState icon="inventory_2" message="Chưa có lô kho nào. Worker tạo ảnh tự tạo lô kho khi rảnh (bật KHO_SO_LO trong .env worker)." />
         ) : !batches.length && channel ? (
           <EmptyState icon="burst_mode" message="Không có lô ảnh nào của kênh này." />
         ) : !batches.length ? (
