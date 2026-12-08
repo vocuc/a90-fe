@@ -12,7 +12,7 @@ import client from './client';
  *        (source: batch | existing | video | lookbook; lookbook = bài lookbook cũ, ảnh upload thẳng)
  * GET    /social/posts/{id}                              -> { data: SocialPost }
  * POST   /social/posts/from-images                       -> 201 { data: SocialPost }
- * POST   /social/posts/{id}/publish { worker_id, type, video_template_id?, product_id?, platforms, scheduled_at, images,
+ * POST   /social/posts/{id}/publish { channel_id, type, video_template_id?, product_id?, platforms, scheduled_at, images,
  *        title, content, hashtags }                       -> { data: SocialPost }   (bài sang queued)
  * POST   /social/posts/{id}/retry                        -> { data: SocialPost }   "Đăng lại" (lỗi) / "Tạo lại" (đang đăng)
  *        "Viết lại bằng AI": không lưu vào bài (note/ai-viet-noi-dung-bai-dang.txt)
@@ -184,12 +184,14 @@ export const getPost = (id) => client.get(`/social/posts/${id}`).then(({ data })
 
 /**
  * Tạo bài từ ảnh của một lô hoặc ảnh đã có trên A51: bài chờ người dùng chọn nền tảng và đăng.
+ * channelId: kênh của bài (note/bai-dang-theo-kenh.txt), mọi ảnh / lô phải của kênh này; bài giao worker của kênh.
  * images: [{ generationId, outputId }] theo thứ tự, ảnh đầu làm ảnh bìa. batchId: lô tạo ra bài (nút "Tạo bài đăng" của lô).
  * aiContent: bật "AI viết nội dung" -> bài ở generating tới khi AI viết xong; AI lỗi thì bài dùng nội dung mặc định.
  */
-export const createPostFromImages = (images, idempotencyKey, batchId = null, aiContent = false) =>
+export const createPostFromImages = (channelId, images, idempotencyKey, batchId = null, aiContent = false) =>
   client
     .post('/social/posts/from-images', {
+      channel_id: channelId,
       images: images.map((i) => ({ generation_id: i.generationId, output_id: i.outputId })),
       image_batch_id: batchId ?? undefined,
       idempotency_key: idempotencyKey,
@@ -218,14 +220,14 @@ export const saveAiContentPref = (on) => {
 };
 
 /**
- * "Đăng bài" (note/gop-luong-dang-bai.txt): lưu chỉnh sửa + worker + loại bài + nền tảng + giờ đăng, bài sang "Chờ đăng".
- * form: { workerId, type: 'photo'|'video', templateId?, productId?, platforms, scheduledAt (ISO), images, title, content,
+ * "Đăng bài" (note/gop-luong-dang-bai.txt): lưu chỉnh sửa + kênh (note/bai-dang-theo-kenh.txt: bài đã có kênh không đổi) + loại bài + nền tảng + giờ đăng, bài sang "Chờ đăng".
+ * form: { channelId, type: 'photo'|'video', templateId?, productId?, platforms, scheduledAt (ISO), images, title, content,
  * hashtags }. Ảnh đang có trong bài gửi { image_id }, ảnh vừa thêm gửi { generation_id, output_id }.
  */
 export const publishPost = (id, form) =>
   client
     .post(`/social/posts/${id}/publish`, {
-      worker_id: form.workerId,
+      channel_id: form.channelId,
       type: form.type,
       video_template_id: form.type === POST_TYPE.VIDEO ? form.templateId : undefined,
       product_id: form.type === POST_TYPE.VIDEO ? form.productId || null : undefined,
@@ -243,15 +245,15 @@ export const publishPost = (id, form) =>
 /**
  * "Lập lịch đăng bài" nhiều lô (trang /batches): backend kiểm tra rồi đưa vào queue, mỗi lô thành 1 bài ảnh giao cho worker,
  * giờ đăng dải đều từ startAt (lô đầu) tới endAt (lô cuối) theo thứ tự batchIds. Trả ngay, bài hiện dần ở trang Bài đăng.
- * POST /social/posts/schedule-batches { batch_ids, worker_id, platforms, start_at, end_at, ai_content, idempotency_key }
+ * POST /social/posts/schedule-batches { batch_ids, channel_id (lô phải của kênh), platforms, start_at, end_at, ai_content, idempotency_key }
  *   -> 202 { data: { queued, schedule: [{ batch_id, scheduled_at }] } }
- *   422: batch_ids (lô không có / chưa có ảnh xong), worker_id, platforms, start_at (đã qua), end_at (trước start_at)
+ *   422: batch_ids (lô không có / chưa có ảnh xong / không thuộc kênh), channel_id, platforms, start_at (đã qua), end_at (trước start_at)
  */
-export const scheduleBatchPosts = ({ batchIds, workerId, platforms, startAt, endAt, aiContent }, idempotencyKey) =>
+export const scheduleBatchPosts = ({ batchIds, channelId, platforms, startAt, endAt, aiContent }, idempotencyKey) =>
   client
     .post('/social/posts/schedule-batches', {
       batch_ids: batchIds,
-      worker_id: workerId,
+      channel_id: channelId,
       platforms,
       start_at: startAt,
       end_at: endAt,
@@ -266,15 +268,16 @@ export const retryPost = (id) => client.post(`/social/posts/${id}/retry`).then((
 export const deletePost = (id) => client.delete(`/social/posts/${id}`);
 
 // ---- Bài đăng video có lịch (note/lap-lich-worker.txt), cần hồ sơ người bán ----
-// POST /social/video-posts/auto { worker_id, platforms, count, first_at, gap_min, gap_max, idempotency_key }
+// Bài theo kênh (note/bai-dang-theo-kenh.txt): chọn channel_id, worker của kênh dựng + đăng, chỉ ảnh của kênh
+// POST /social/video-posts/auto { channel_id, platforms, count, first_at, gap_min, gap_max, idempotency_key }
 //   -> 201 { data: { created, requested, stopped: null|no_template|not_enough_images, post_ids } }
 //   không tạo được bài nào: 422 VIDEO_NO_TEMPLATE / VIDEO_NOT_ENOUGH_IMAGES
-// POST /social/video-posts { worker_id, platforms, video_template_id, product_id?, images, scheduled_at, idempotency_key } -> 201 { data: post }
+// POST /social/video-posts { channel_id, platforms, video_template_id, product_id?, images, scheduled_at, idempotency_key } -> 201 { data: post }
 //      tab "Thủ công": 1 bài, AI viết nội dung như tự động
-// PUT  /social/video-posts/{id} { worker_id, platforms, video_template_id, product_id, images, scheduled_at, title, content, hashtags }
+// PUT  /social/video-posts/{id} { channel_id (không đổi kênh), platforms, video_template_id, product_id, images, scheduled_at, title, content, hashtags }
 //   sửa khi worker chưa nhận (queued) hoặc bài lỗi (pending_review); số ảnh phải bằng số ảnh template
 // POST /social/video-posts/{id}/retry   "Đăng lại" (lỗi) / "Tạo lại" (worker nhận rồi im lặng) -> bài về queued
-// GET  /social/video-posts/images?product_id=&page=&per_page=  ảnh của sản phẩm, không có product_id: mọi ảnh đã tạo
+// GET  /social/video-posts/images?channel_id=&product_id=&page=&per_page=  ảnh của kênh (+ sản phẩm), bắt buộc channel_id
 // GET  /social/video-posts/templates    template có số ảnh
 
 export const POST_TYPE = { PHOTO: 'photo', VIDEO: 'video' };
@@ -292,21 +295,21 @@ export const VIDEO_STOP_MESSAGES = {
   not_enough_images: 'Không còn sản phẩm nào đủ ảnh cho các template.',
 };
 
-export const autoCreateVideoPosts = ({ workerId, platforms, count, firstAt, gapMin, gapMax }, idempotencyKey) =>
+export const autoCreateVideoPosts = ({ channelId, platforms, count, firstAt, gapMin, gapMax }, idempotencyKey) =>
   client
     .post(
       '/social/video-posts/auto',
-      { worker_id: workerId, platforms, count, first_at: firstAt, gap_min: gapMin, gap_max: gapMax, idempotency_key: idempotencyKey },
+      { channel_id: channelId, platforms, count, first_at: firstAt, gap_min: gapMin, gap_max: gapMax, idempotency_key: idempotencyKey },
       // Mỗi bài chờ trừ phí + giao AI viết: không dùng timeout mặc định
       { timeout: AI_TIMEOUT },
     )
     .then(({ data }) => ({ created: data.created, requested: data.requested, stopped: data.stopped, postIds: data.post_ids }));
 
-// Tab "Thủ công": 1 bài, chủ shop chọn worker / template / sản phẩm / ảnh / giờ đăng; AI viết nội dung (trừ phí, thiếu -> 402)
+// Tab "Thủ công": 1 bài, chủ shop chọn kênh / template / sản phẩm / ảnh / giờ đăng; AI viết nội dung (trừ phí, thiếu -> 402)
 export const createVideoPost = (form, idempotencyKey) =>
   client
     .post('/social/video-posts', {
-      worker_id: form.workerId,
+      channel_id: form.channelId,
       platforms: form.platforms,
       video_template_id: form.templateId,
       product_id: form.productId || null,
@@ -319,7 +322,7 @@ export const createVideoPost = (form, idempotencyKey) =>
 export const updateVideoPost = (id, form) =>
   client
     .put(`/social/video-posts/${id}`, {
-      worker_id: form.workerId,
+      channel_id: form.channelId,
       platforms: form.platforms,
       video_template_id: form.templateId,
       product_id: form.productId || null,
@@ -333,9 +336,9 @@ export const updateVideoPost = (id, form) =>
 
 export const retryVideoPost = retryPost;
 
-export const listVideoImages = ({ productId, page = 1, limit = 40 } = {}) =>
+export const listVideoImages = ({ channelId, productId, page = 1, limit = 40 } = {}) =>
   client
-    .get('/social/video-posts/images', { params: { product_id: productId || undefined, page, per_page: limit } })
+    .get('/social/video-posts/images', { params: { channel_id: channelId, product_id: productId || undefined, page, per_page: limit } })
     .then(({ data, meta }) => ({
       items: data.map((i) => ({
         key: `${i.generation_id}_${i.output_id}`,

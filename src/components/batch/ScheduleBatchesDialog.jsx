@@ -5,7 +5,7 @@ import Icon from '../common/Icon';
 import CoverImage from '../common/CoverImage';
 import { FormAlert, TextField } from '../common/Form';
 import AiContentSwitch, { useAiContentToggle } from '../social/AiContentSwitch';
-import { POSTS_KEY, PlatformChecks, WorkerSelect, formatSchedule, fromLocalInput, toLocalInput } from '../social/VideoPostDialogs';
+import { POSTS_KEY, PlatformChecks, PostChannelSelect, formatSchedule, fromLocalInput, toLocalInput } from '../social/VideoPostDialogs';
 import { PHOTO_MAX_COUNT, newIdempotencyKey, scheduleBatchPosts } from '../../api/social';
 
 /** Giờ đăng dải đều (xem trước, backend chia lại y hệt): bài đầu lúc bắt đầu, bài cuối lúc kết thúc. */
@@ -22,12 +22,13 @@ const roundUpMinutes = (ms, minutes) => {
   return Math.ceil(ms / unit) * unit;
 };
 
-const FIELD_KEYS = ['worker_id', 'platforms', 'start_at', 'end_at'];
+const FIELD_KEYS = ['channel_id', 'platforms', 'start_at', 'end_at'];
 const firstMessage = (v) => (Array.isArray(v) ? v[0] : v);
+const batchName = (b) => b.title || `#${b.id}`;
 
 /**
  * "Lập lịch đăng bài" cho nhiều lô: gửi danh sách lô lên backend, backend đưa vào queue tạo dần (mỗi lô 1 bài, giờ đăng
- * dải đều trong khung giờ, giao 1 worker). Popup đóng ngay, không bắt người dùng chờ.
+ * dải đều trong khung giờ, giao worker của kênh; mọi lô phải thuộc kênh đã chọn - note/bai-dang-theo-kenh.txt). Popup đóng ngay, không bắt người dùng chờ.
  * batches: lô đã chọn theo thứ tự chọn (lô đầu đăng sớm nhất). onQueued({ queued }) khi backend đã nhận.
  */
 export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
@@ -35,8 +36,10 @@ export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
   const ai = useAiContentToggle();
   const [form, setForm] = useState(() => {
     const start = roundUpMinutes(Date.now() + 10 * 60_000, 5);
+    // Mọi lô cùng 1 kênh: chọn sẵn kênh đó
+    const ids = [...new Set(batches.map((b) => b.channel?.id).filter(Boolean))];
     return {
-      workerId: '',
+      channelId: ids.length === 1 ? String(ids[0]) : '',
       platforms: ['tiktok'],
       start: toLocalInput(start),
       end: toLocalInput(start + 4 * 3600_000),
@@ -45,6 +48,8 @@ export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
+  // Lô không thuộc kênh đang chọn (chưa gắn kênh / kênh khác): báo trước khi gửi
+  const wrongBatches = form.channelId ? batches.filter((b) => String(b.channel?.id ?? '') !== form.channelId) : [];
   // Giữ khoá khi bấm lại do lỗi mạng (backend không tạo trùng), đổi khi sửa form
   const [idemKey, setIdemKey] = useState(newIdempotencyKey);
 
@@ -58,7 +63,8 @@ export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
 
   const validate = () => {
     const er = {};
-    if (!form.workerId) er.worker_id = 'Chọn worker đăng bài.';
+    if (!form.channelId) er.channel_id = 'Chọn kênh.';
+    else if (wrongBatches.length) er.channel_id = `Lô không thuộc kênh này: ${wrongBatches.map(batchName).join(', ')}. Bỏ chọn các lô đó.`;
     if (!form.platforms.length) er.platforms = 'Chọn ít nhất một nền tảng.';
     if (!form.start) er.start_at = 'Chọn giờ bắt đầu.';
     else if (new Date(form.start).getTime() < Date.now() - 60_000) er.start_at = 'Giờ bắt đầu đã qua.';
@@ -77,7 +83,7 @@ export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
       const result = await scheduleBatchPosts(
         {
           batchIds: batches.map((b) => b.id),
-          workerId: Number(form.workerId),
+          channelId: Number(form.channelId),
           platforms: form.platforms,
           startAt: fromLocalInput(form.start),
           endAt: fromLocalInput(form.end),
@@ -129,7 +135,12 @@ export default function ScheduleBatchesDialog({ batches, onClose, onQueued }) {
       onClose={saving ? () => {} : onClose}
       footer={footer}
     >
-      <WorkerSelect label="Worker đăng bài" value={form.workerId} onChange={set('workerId', 'worker_id')} error={errors.worker_id} />
+      <PostChannelSelect
+        value={form.channelId}
+        onChange={set('channelId', 'channel_id')}
+        error={errors.channel_id ?? (form.channelId && wrongBatches.length ? `Lô không thuộc kênh này: ${wrongBatches.map(batchName).join(', ')}.` : undefined)}
+        hint="Bài giao worker của kênh. Chỉ lập lịch được lô tạo cho kênh này."
+      />
       <PlatformChecks value={form.platforms} onChange={set('platforms')} error={errors.platforms} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label="Từ" icon="schedule" type="datetime-local" value={form.start} onChange={set('start', 'start_at')} error={errors.start_at} />

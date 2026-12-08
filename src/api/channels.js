@@ -69,6 +69,8 @@ const mapSummary = (c) => ({
   platform: c.platform,
   isActive: c.is_active !== false,
   worker: mapWorker(c.worker),
+  // Chọn được ở ô "Kênh" khi tạo / sửa bài (note/bai-dang-theo-kenh.txt): kênh bật + worker đăng bài đang bật
+  canPost: !!c.can_post,
   missing: c.missing ?? [],
   upcomingPosts: c.upcoming_posts ?? 0,
   createdAt: c.created_at,
@@ -210,9 +212,9 @@ export const updateOverlays = (postId, overlays) =>
  * AI" (lệnh lập kế hoạch chỉ viết lại hook / tiêu đề / caption / hashtag, giữ ảnh). workerId: bài tạo tay chưa thuộc kênh ->
  * gắn worker đang chọn để bài thuộc kênh của worker.
  */
-export const setRedo = (postId, on, { mode, workerId } = {}) =>
+export const setRedo = (postId, on, { mode, channelId } = {}) =>
   (on
-    ? client.post(`/creator/channel-posts/${postId}/redo`, { mode: mode || undefined, worker_id: workerId ? Number(workerId) : undefined })
+    ? client.post(`/creator/channel-posts/${postId}/redo`, { mode: mode || undefined, channel_id: channelId ? Number(channelId) : undefined })
     : client.delete(`/creator/channel-posts/${postId}/redo`)
   ).then(({ data }) => data);
 

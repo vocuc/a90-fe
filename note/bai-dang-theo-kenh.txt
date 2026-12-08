@@ -1,5 +1,5 @@
 BÀI ĐĂNG THEO KÊNH - mọi chỗ tạo bài đều phải chọn kênh, ảnh chỉ lấy của đúng kênh
-Ngày: 2026-12-08. Trạng thái: ĐẶC TẢ, CHỜ DUYỆT (chưa code).
+Ngày: 2026-12-08. Trạng thái: ĐÃ DUYỆT, ĐÃ CODE 2026-12-08 (a90.local + a90-fe, chưa commit).
 
 1. MỤC ĐÍCH
 - Mỗi kênh có decor / tông ảnh riêng (kênh 1 đỏ đen, kênh 3 đen + sàn gỗ nâu...). Bài của kênh nào chỉ được dùng ảnh tạo

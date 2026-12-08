@@ -33,7 +33,7 @@ import {
   retryPost,
 } from '../api/social';
 import { useConfirm } from '../components/common/ConfirmDialog';
-import { POSTS_KEY, formatSchedule, fromLocalInput, toLocalInput, useShopWorkers, workerLabel } from '../components/social/VideoPostDialogs';
+import { POSTS_KEY, PostChannelSelect, formatSchedule, fromLocalInput, toLocalInput, usePostChannels } from '../components/social/VideoPostDialogs';
 
 // Đang chuẩn bị / đang đăng / chờ đăng đã tới giờ: hỏi lại mỗi 3 giây
 const POLL_INTERVAL = 3000;
@@ -54,7 +54,7 @@ const FIELD_FROM_API = {
   hashtags: 'hashtags',
   images: 'images',
   platforms: 'platforms',
-  worker_id: 'worker',
+  channel_id: 'channel',
   video_template_id: 'template',
   scheduled_at: 'scheduledAt',
 };
@@ -69,39 +69,40 @@ const formErrorsFrom = (errors) =>
 const publishedPlatforms = (post) => post.platforms.filter((p) => p.status === PLATFORM_STATUS.PUBLISHED).map((p) => p.platform);
 
 /*
- * Worker chọn trong phần soạn bài (note/gop-luong-dang-bai.txt): bài đã giao worker thì chọn sẵn worker đó, không thì worker
- * chọn lần trước (localStorage, lỗi / bị chặn thì bỏ qua), không có thì worker đăng bài đầu tiên của shop.
+ * Kênh của bài (note/bai-dang-theo-kenh.txt): bài đã có kênh thì khoá kênh đó; bài cũ chưa có kênh: kênh chọn lần trước
+ * (localStorage, lỗi / bị chặn thì bỏ qua), không có thì kênh đăng được đầu tiên. Bài giao worker của kênh.
  */
-const WORKER_PREF_KEY = 'a51_post_worker';
-const readWorkerPref = () => {
+const CHANNEL_PREF_KEY = 'a51_post_channel';
+const readChannelPref = () => {
   try {
-    return localStorage.getItem(WORKER_PREF_KEY) ?? '';
+    return localStorage.getItem(CHANNEL_PREF_KEY) ?? '';
   } catch {
     return '';
   }
 };
-const saveWorkerPref = (id) => {
+const saveChannelPref = (id) => {
   try {
-    localStorage.setItem(WORKER_PREF_KEY, id);
+    localStorage.setItem(CHANNEL_PREF_KEY, id);
   } catch {
     // bỏ qua
   }
 };
 
-function usePostWorker(post) {
-  const query = useShopWorkers();
-  const workers = query.data;
+function usePostChannel(post) {
+  const query = usePostChannels();
+  const channels = query.data;
   // null: chưa chọn trên trang này
   const [picked, setPicked] = useState(null);
-  const [pref] = useState(readWorkerPref);
-  const exists = (id) => !!id && workers?.some((w) => String(w.id) === String(id));
-  const fallback = workers?.[0];
-  const workerId = [picked, post?.worker?.id, pref].find(exists) ?? (fallback ? fallback.id : '');
-  const setWorkerId = (id) => {
+  const [pref] = useState(readChannelPref);
+  const locked = !!post?.channel;
+  const exists = (id) => !!id && channels?.some((c) => String(c.id) === String(id));
+  const fallback = channels?.[0];
+  const channelId = locked ? post.channel.id : ([picked, pref].find(exists) ?? (fallback ? fallback.id : ''));
+  const setChannelId = (id) => {
     setPicked(id);
-    saveWorkerPref(id);
+    saveChannelPref(id);
   };
-  return { workers, isLoading: query.isLoading, error: query.error, workerId: String(workerId), setWorkerId };
+  return { channelId: String(channelId), setChannelId, locked, lockedName: post?.channel?.name };
 }
 
 // Kiểu dữ liệu kéo thả để đổi thứ tự ảnh (bỏ qua file kéo từ máy vào)
@@ -261,8 +262,8 @@ function ImageStrip({ images, editable, onRemove, onAdd, onMove, channel }) {
   );
 }
 
-/** Popup chọn thêm ảnh đã có trên A51. exclude: key các ảnh đã có trong bài. */
-function AddImagesDialog({ exclude, max, onAdd, onClose }) {
+/** Popup chọn thêm ảnh đã có trên A51 (chỉ ảnh của kênh của bài). exclude: key các ảnh đã có trong bài. */
+function AddImagesDialog({ channelId, exclude, max, onAdd, onClose }) {
   const [selected, setSelected] = useState([]);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -301,7 +302,7 @@ function AddImagesDialog({ exclude, max, onAdd, onClose }) {
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4">
-          <A51ImagePicker selected={selected} onChange={setSelected} max={max} exclude={exclude} />
+          <A51ImagePicker channelId={channelId} selected={selected} onChange={setSelected} max={max} exclude={exclude} />
         </div>
         <div className="flex items-center gap-3 border-t border-surface-container p-3">
           <span className="flex-1 text-xs text-on-surface-variant">Chọn thêm tối đa {max} ảnh</span>
@@ -520,12 +521,12 @@ function PlatformPicker({ value, onChange, done, limitError, error }) {
 
 /**
  * Soạn và đăng bài (chờ gửi / chờ tới giờ), note/gop-luong-dang-bai.txt. Dùng chung cho bài ảnh và bài video (type: tab
- * đang chọn). Worker chọn ở ô đầu form. Bài video: chọn template; thiếu ảnh so với số ảnh template cần thì
+ * đang chọn). Kênh chọn ở ô đầu form (bài đã có kênh: khoá), bài giao worker của kênh. Bài video: chọn template; thiếu ảnh so với số ảnh template cần thì
  * yêu cầu thêm ảnh, thừa thì bỏ bớt. Chọn nền tảng, giờ đăng (mặc định bây giờ) rồi bấm Đăng bài: bài sang "Chờ đăng",
  * tới giờ worker nhận và đăng. Chuyển tab Ảnh / Video không mất chỉnh sửa.
  */
-function PostEditor({ post, type, worker, channel, onChanged }) {
-  const { workerId } = worker;
+function PostEditor({ post, type, target, channel, onChanged }) {
+  const { channelId } = target;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const video = type === POST_TYPE.VIDEO;
@@ -593,7 +594,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
   };
 
   // "Viết lại bằng AI" (2026-11-25): tạo việc cho lệnh lập kế hoạch (worker điều phối) viết lại hook / tiêu đề / caption /
-  // hashtag theo kênh, giữ ảnh; xong tự lưu vào bài. Bài tạo tay chưa thuộc kênh: gắn worker đang chọn (= kênh của worker)
+  // hashtag theo kênh, giữ ảnh; xong tự lưu vào bài. Bài cũ chưa thuộc kênh: gắn kênh đang chọn
   const rewriting = channel?.redoMode === 'content';
   const rewrite = async () => {
     if (rewriting) {
@@ -603,8 +604,8 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
       });
       return;
     }
-    if (!post.channel && !workerId) {
-      setErrors((e) => ({ ...e, worker: 'Chọn worker (kênh) để AI viết theo kênh đó.' }));
+    if (!post.channel && !channelId) {
+      setErrors((e) => ({ ...e, channel: 'Chọn kênh để AI viết theo kênh đó.' }));
       return;
     }
     const ok = await confirm(
@@ -613,7 +614,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
     );
     if (!ok) return;
     run('ai', async () => {
-      await setRedo(post.id, true, { mode: 'content', workerId: post.channel ? undefined : workerId });
+      await setRedo(post.id, true, { mode: 'content', channelId: post.channel ? undefined : channelId });
       onChanged?.();
     });
   };
@@ -628,7 +629,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
 
   const validate = () => {
     const e = {};
-    if (!workerId) e.worker = 'Chọn worker làm việc.';
+    if (!channelId) e.channel = 'Chọn kênh.';
     if (!form.images.length) e.images = 'Bài đăng cần ít nhất một ảnh.';
     else if (!video && form.images.length > PHOTO_MAX_COUNT) e.images = `Bài đăng tối đa ${PHOTO_MAX_COUNT} ảnh.`;
     if (video) {
@@ -660,7 +661,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
         await publishPost(post.id, {
           ...form,
           type,
-          workerId: Number(workerId),
+          channelId: Number(channelId),
           templateId: form.templateId ? Number(form.templateId) : null,
           productId: post.video?.product?.id ?? null,
           scheduledAt: fromLocalInput(form.scheduledAt),
@@ -712,6 +713,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
     >
       {adding && (
         <AddImagesDialog
+          channelId={channelId}
           exclude={form.images.map((i) => i.key)}
           max={Math.max(1, addMax)}
           onAdd={addImages}
@@ -759,7 +761,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
         {errors.images && <p className="text-xs text-error">{errors.images}</p>}
       </div>
 
-      {/* Cột phải: worker, template, nội dung, nền tảng, giờ đăng, nút đăng */}
+      {/* Cột phải: kênh, template, nội dung, nền tảng, giờ đăng, nút đăng */}
       <div className="space-y-6">
         {/* Bài kế hoạch lấy ảnh từ lô (unboxing / lô phối đồ): ảnh theo lô, sửa / tạo lại ở trang Lô ảnh */}
         {post.source === 'plan' && post.imageBatchId && (
@@ -819,37 +821,17 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
               </button>
             )}
           </div>
-          <SelectField
-            label="Worker làm việc"
-            value={workerId}
-            onChange={(e) => {
-              worker.setWorkerId(e.target.value);
-              setErrors((er) => ({ ...er, worker: undefined }));
+          <PostChannelSelect
+            value={channelId}
+            onChange={(v) => {
+              target.setChannelId(v);
+              setErrors((er) => ({ ...er, channel: undefined }));
             }}
-            disabled={worker.isLoading || !worker.workers?.length}
-            error={errors.worker}
-            hint={
-              worker.error
-                ? worker.error.status === 403
-                  ? 'Cần mở cửa hàng (hồ sơ người bán) để giao bài cho worker.'
-                  : 'Không tải được danh sách worker, tải lại trang để thử lại.'
-                : !worker.isLoading && !worker.workers?.length
-                  ? 'Chưa có kênh TikTok nào có worker. Vào Công cụ > Kênh TikTok để tạo kênh trước.'
-                  : 'Worker nhận bài khi tới giờ đăng và đăng lên các nền tảng đã chọn.'
-            }
-          >
-            {worker.isLoading ? (
-              <option value="">Đang tải worker...</option>
-            ) : !worker.workers?.length ? (
-              <option value="">Chưa có worker</option>
-            ) : (
-              worker.workers.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {workerLabel(w)}
-                </option>
-              ))
-            )}
-          </SelectField>
+            locked={target.locked}
+            lockedName={target.lockedName}
+            error={errors.channel}
+            hint="Worker của kênh nhận bài khi tới giờ đăng. Ảnh của bài phải là ảnh tạo cho kênh này."
+          />
           {video && (
             <section className="space-y-2">
               <SelectField
@@ -937,7 +919,7 @@ function PostEditor({ post, type, worker, channel, onChanged }) {
         <p className="flex items-start gap-2 rounded-xl bg-surface-container px-3 py-2 text-xs leading-relaxed text-on-surface-variant">
           <Icon name="info" className="shrink-0 text-base" />
           <span>
-            Bấm <b>{submitLabel}</b> để giao bài cho worker đã chọn. Tới giờ đăng, worker
+            Bấm <b>{submitLabel}</b> để giao bài cho worker của kênh. Tới giờ đăng, worker
             {video ? ' dựng video theo template rồi' : ''} đăng lên các nền tảng đã chọn bằng tài khoản trên máy worker. Worker nhận bài
             rồi thì không sửa hoặc xoá được.
           </span>
@@ -978,7 +960,7 @@ const TYPE_TABS = [
 
 /**
  * /posts/:id (note/gop-luong-dang-bai.txt): bài ảnh và bài video dùng chung trang. Tab Ảnh / Video chọn loại bài;
- * soạn theo thứ tự worker -> template (video) -> tiêu đề / nội dung / hashtag, rồi ảnh, nền tảng, giờ đăng.
+ * soạn theo thứ tự kênh -> template (video) -> tiêu đề / nội dung / hashtag, rồi ảnh, nền tảng, giờ đăng.
  */
 export default function SocialPostPage() {
   useSeo({ title: 'Bài đăng', noindex: true });
@@ -991,7 +973,7 @@ export default function SocialPostPage() {
   const [error, setError] = useState(null);
   // null: theo loại bài hiện tại
   const [mode, setMode] = useState(null);
-  const worker = usePostWorker(post);
+  const target = usePostChannel(post);
 
   const load = useCallback(() => {
     setError(null);
@@ -1081,7 +1063,7 @@ export default function SocialPostPage() {
           key={`${post.id}-${post.status}`}
           post={post}
           type={type}
-          worker={worker}
+          target={target}
           channel={channel}
           onChanged={load}
         />

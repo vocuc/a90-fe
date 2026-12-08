@@ -7,12 +7,15 @@ import { thumbOf, useGenerationHistory } from '../../hooks/generationQueries';
 const GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6';
 
 /**
- * Chọn ảnh đã tạo trên A51 (lịch sử tạo ảnh, chỉ ảnh hoàn tất).
+ * Chọn ảnh đã tạo trên A51 (lịch sử tạo ảnh, chỉ ảnh hoàn tất) CỦA KÊNH channelId (note/bai-dang-theo-kenh.txt: bài chỉ
+ * dùng ảnh của kênh; chưa chọn kênh thì chưa hiện ảnh).
  * selected: [{ key, generationId, outputId, url, thumbUrl, creativeSlug, creativeTitle }] theo thứ tự chọn.
  * exclude: key (`${generationId}_${outputId}`) của ảnh đã có trong bài, không cho chọn lại.
  */
-export default function A51ImagePicker({ selected, onChange, max, exclude = [] }) {
-  const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGenerationHistory(20);
+export default function A51ImagePicker({ channelId, selected, onChange, max, exclude = [] }) {
+  const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGenerationHistory(20, undefined, {
+    channel: channelId ? String(channelId) : undefined,
+  });
 
   const images = (data?.pages ?? [])
     .flatMap((p) => p.items)
@@ -38,6 +41,9 @@ export default function A51ImagePicker({ selected, onChange, max, exclude = [] }
     else if (!full) onChange([...selected, img]);
   };
 
+  if (!channelId) {
+    return <EmptyState icon="tv" message="Chọn kênh trước để thấy ảnh tạo cho kênh đó." />;
+  }
   if (error) return <ErrorState error={error} onRetry={refetch} />;
   if (isLoading) {
     return (
@@ -50,7 +56,7 @@ export default function A51ImagePicker({ selected, onChange, max, exclude = [] }
   }
   if (!images.length) {
     return (
-      <EmptyState icon="photo_library" message="Bạn chưa có ảnh nào trên A51.">
+      <EmptyState icon="photo_library" message="Kênh này chưa có ảnh nào (ảnh tạo không chọn kênh không dùng được).">
         <Link to="/posts/new?source=new" replace className="text-sm font-bold text-primary hover:underline">
           Tạo ảnh mới
         </Link>

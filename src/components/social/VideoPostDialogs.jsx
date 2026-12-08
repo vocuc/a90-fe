@@ -18,6 +18,7 @@ import {
   listVideoPostTemplates,
   newIdempotencyKey,
 } from '../../api/social';
+import { CHANNEL_KEYS, listChannels } from '../../api/channels';
 import { WORKER_KEYS, listWorkers } from '../../api/workers';
 import { listProducts } from '../../api/autoBatch';
 
@@ -34,19 +35,29 @@ export const fromLocalInput = (value) => new Date(value).toISOString();
 export const formatSchedule = (iso) =>
   iso ? new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
 
-// Mọi bài thuộc 1 kênh: chọn worker = chọn kênh (note/xay-kenh-tiktok/dac-ta-giai-doan-1.txt mục 5.2)
-export const workerLabel = (w) => `${w.channel ? `Kênh ${w.channel.name} · ` : ''}${w.name}${w.online ? '' : ' (offline)'}`;
-
-/**
- * Worker đăng bài của shop (loại publish) ĐÃ THUỘC KÊNH: chọn ở trang bài đăng / popup "Tạo video". Worker tạo ảnh và
- * worker chưa thuộc kênh nào không hiện (backend chặn 422: mọi bài thuộc 1 kênh).
- */
+/** Worker đăng bài của shop đã thuộc kênh: chỉ còn dùng cho bộ lọc "theo worker" ở trang danh sách bài đăng. */
 export function useShopWorkers({ enabled = true } = {}) {
   return useQuery({
     queryKey: WORKER_KEYS.all,
     enabled,
     queryFn: listWorkers,
     select: (workers) => workers.filter((w) => w.type === 'publish' && w.channel),
+  });
+}
+
+/** Nhãn kênh ở ô chọn: tên kênh · worker đăng bài của kênh. */
+export const channelLabel = (c) => `${c.name}${c.worker ? ` · ${c.worker.name}` : ''}`;
+
+/**
+ * Kênh chọn được khi tạo / sửa bài (note/bai-dang-theo-kenh.txt): kênh đang bật, có worker đăng bài đang bật. Bài giao
+ * worker của kênh, ảnh chỉ lấy của kênh.
+ */
+export function usePostChannels({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: CHANNEL_KEYS.all,
+    enabled,
+    queryFn: listChannels,
+    select: (data) => data.items.filter((c) => c.canPost),
   });
 }
 
@@ -80,14 +91,33 @@ export function PlatformChecks({ value, onChange, error }) {
   );
 }
 
-export function WorkerSelect({ value, onChange, error, label = 'Worker dựng và đăng video' }) {
-  const { data: workers, isLoading } = useShopWorkers();
+/**
+ * Ô "Kênh" ở mọi chỗ tạo / sửa bài (thay ô chọn worker cũ). value: id kênh dạng chuỗi, '' = chưa chọn.
+ * locked: bài đã có kênh -> chỉ hiện tên kênh, không đổi được (lockedName: tên kênh khi kênh đó không còn đăng được).
+ */
+export function PostChannelSelect({ value, onChange, error, label = 'Kênh', hint, locked = false, lockedName }) {
+  const { data: channels, isLoading } = usePostChannels();
+  if (locked) {
+    const name = channels?.find((c) => String(c.id) === String(value)) ?? null;
+    return (
+      <div>
+        <p className="mb-1.5 text-xs font-semibold text-on-surface">{label}</p>
+        <p className="flex h-11 items-center gap-2 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 text-sm font-semibold text-on-surface">
+          <Icon name="lock" className="text-base text-on-surface-variant" />
+          {name ? channelLabel(name) : lockedName || `Kênh #${value}`}
+        </p>
+        {error ? <p className="mt-1 text-xs text-error">{error}</p> : <p className="mt-1 text-[11px] text-on-surface-variant">Bài đã thuộc kênh này, không đổi kênh được.</p>}
+      </div>
+    );
+  }
   return (
-    <SelectField label={label} value={value} onChange={(e) => onChange(e.target.value)} error={error}>
-      <option value="">{isLoading ? 'Đang tải...' : workers?.length ? 'Chọn kênh' : 'Chưa có kênh TikTok nào, tạo ở Công cụ > Kênh TikTok'}</option>
-      {(workers ?? []).map((w) => (
-        <option key={w.id} value={w.id}>
-          {workerLabel(w)}
+    <SelectField label={label} value={value} onChange={(e) => onChange(e.target.value)} error={error} hint={hint}>
+      <option value="">
+        {isLoading ? 'Đang tải...' : channels?.length ? 'Chọn kênh' : 'Chưa có kênh nào có worker đăng bài, tạo ở Công cụ > Kênh TikTok'}
+      </option>
+      {(channels ?? []).map((c) => (
+        <option key={c.id} value={String(c.id)}>
+          {channelLabel(c)}
         </option>
       ))}
     </SelectField>
@@ -120,13 +150,13 @@ function CreateFooter({ onClose, onSubmit, saving }) {
 }
 
 /**
- * Tab "Tự động": chọn worker, số bài, giờ đăng bài đầu, khoảng cách tối thiểu / tối đa giữa 2 bài (phút).
+ * Tab "Tự động": chọn kênh, số bài, giờ đăng bài đầu, khoảng cách tối thiểu / tối đa giữa 2 bài (phút).
  * Hệ thống chọn ngẫu nhiên template + sản phẩm + ảnh, AI viết nội dung (trừ phí từng bài).
  */
 function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
-    workerId: '',
+    channelId: '',
     platforms: ['tiktok'],
     count: '5',
     firstAt: toLocalInput(Date.now()),
@@ -149,7 +179,7 @@ function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
     const count = Number(form.count);
     const min = Number(form.gapMin);
     const max = Number(form.gapMax);
-    if (!form.workerId) er.worker_id = 'Chọn worker.';
+    if (!form.channelId) er.channel_id = 'Chọn kênh.';
     if (!form.platforms.length) er.platforms = 'Chọn ít nhất một nền tảng.';
     if (!Number.isInteger(count) || count < 1 || count > VIDEO_AUTO_MAX) er.count = `Nhập từ 1 đến ${VIDEO_AUTO_MAX} bài.`;
     if (!form.firstAt) er.first_at = 'Chọn giờ đăng bài đầu tiên.';
@@ -168,7 +198,7 @@ function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
     try {
       const result = await autoCreateVideoPosts(
         {
-          workerId: Number(form.workerId),
+          channelId: Number(form.channelId),
           platforms: form.platforms,
           count: Number(form.count),
           firstAt: fromLocalInput(form.firstAt),
@@ -188,7 +218,12 @@ function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
 
   return (
     <>
-      <WorkerSelect value={form.workerId} onChange={set('workerId', 'worker_id')} error={errors.worker_id} />
+      <PostChannelSelect
+        value={form.channelId}
+        onChange={set('channelId', 'channel_id')}
+        error={errors.channel_id}
+        hint="Worker của kênh dựng và đăng video, chỉ dùng ảnh tạo cho kênh này."
+      />
       <PlatformChecks value={form.platforms} onChange={set('platforms', 'platforms')} error={errors.platforms} />
       <TextField
         label="Số bài video"
@@ -234,7 +269,7 @@ function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
       </div>
       <p className="flex items-start gap-2 rounded-xl bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
         <Icon name="info" className="shrink-0 text-base" />
-        Mỗi bài: template ngẫu nhiên, sản phẩm ngẫu nhiên đủ ảnh, ảnh ngẫu nhiên đúng số ảnh template cần. Bài sau đăng cách bài
+        Mỗi bài: template ngẫu nhiên, sản phẩm ngẫu nhiên đủ ảnh của kênh, ảnh của kênh đúng số ảnh template cần. Bài sau đăng cách bài
         trước một số phút ngẫu nhiên trong khoảng trên.
       </p>
       {formError && <FormAlert>{formError}</FormAlert>}
@@ -244,7 +279,7 @@ function AutoCreateForm({ onClose, onCreated, saving, setSaving }) {
 }
 
 /**
- * Tab "Thủ công": chủ shop tự chọn worker, template, sản phẩm, ảnh (đúng số ảnh template cần), giờ đăng -> 1 bài.
+ * Tab "Thủ công": chủ shop tự chọn kênh, template, sản phẩm, ảnh (đúng số ảnh template cần), giờ đăng -> 1 bài.
  * AI viết tiêu đề / nội dung / hashtag như tab tự động (trừ phí); sửa lại được sau khi tạo.
  */
 function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
@@ -252,7 +287,7 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
   const templates = useQuery({ queryKey: ['social', 'video-templates'], queryFn: listVideoPostTemplates });
   const products = useQuery({ queryKey: ['creator', 'products', 'all-50'], queryFn: () => listProducts({ limit: 50 }) });
   const [form, setForm] = useState({
-    workerId: '',
+    channelId: '',
     platforms: ['tiktok'],
     templateId: '',
     productId: '',
@@ -280,7 +315,7 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
 
   const submit = async () => {
     const er = {};
-    if (!form.workerId) er.worker_id = 'Chọn worker.';
+    if (!form.channelId) er.channel_id = 'Chọn kênh.';
     if (!form.platforms.length) er.platforms = 'Chọn ít nhất một nền tảng.';
     if (!template) er.video_template_id = 'Chọn template.';
     else if (form.images.length !== template.imageCount) er.images = `Template cần đúng ${template.imageCount} ảnh, đã chọn ${form.images.length}.`;
@@ -292,7 +327,7 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
     try {
       await createVideoPost(
         {
-          workerId: Number(form.workerId),
+          channelId: Number(form.channelId),
           platforms: form.platforms,
           templateId: Number(form.templateId),
           productId: form.productId ? Number(form.productId) : null,
@@ -314,7 +349,13 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
 
   return (
     <>
-      <WorkerSelect value={form.workerId} onChange={set('workerId', 'worker_id')} error={errors.worker_id} />
+      <PostChannelSelect
+        value={form.channelId}
+        // Đổi kênh: ảnh đã chọn thuộc kênh cũ -> bỏ
+        onChange={(v) => update({ channelId: v, images: [] }, 'channel_id')}
+        error={errors.channel_id}
+        hint="Chỉ chọn được ảnh tạo cho kênh này."
+      />
       <PlatformChecks value={form.platforms} onChange={set('platforms', 'platforms')} error={errors.platforms} />
       <SelectField
         label="Video template"
@@ -344,9 +385,10 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
           </option>
         ))}
       </SelectField>
-      {template ? (
+      {template && form.channelId ? (
         <VideoImagePicker
-          key={form.productId || 'all'}
+          key={`${form.channelId}-${form.productId || 'all'}`}
+          channelId={Number(form.channelId)}
           productId={form.productId ? Number(form.productId) : null}
           selected={form.images}
           onChange={(images) => update({ images }, 'images')}
@@ -354,7 +396,7 @@ function ManualCreateForm({ onClose, onCreated, saving, setSaving }) {
         />
       ) : (
         <p className="rounded-xl bg-surface-container-low px-3 py-2 text-xs text-on-surface-variant">
-          Chọn template để biết cần bao nhiêu ảnh rồi chọn ảnh.
+          Chọn kênh và template để biết cần bao nhiêu ảnh rồi chọn ảnh.
         </p>
       )}
       {imageError && <p className="text-xs text-error">{imageError}</p>}
@@ -383,7 +425,7 @@ const CREATE_TABS = [
 
 /**
  * Popup "Tạo video" (note/lap-lich-worker.txt): tab "Tự động" (mặc định, hệ thống random nhiều bài) và tab "Thủ công"
- * (chủ shop tự chọn worker / template / sản phẩm / ảnh / giờ đăng cho 1 bài). Cả 2 tab giữ dữ liệu khi chuyển qua lại.
+ * (chủ shop tự chọn kênh / template / sản phẩm / ảnh / giờ đăng cho 1 bài). Cả 2 tab giữ dữ liệu khi chuyển qua lại.
  */
 export function CreateVideoDialog({ onClose, onCreated }) {
   const [tab, setTab] = useState('auto');
@@ -525,16 +567,16 @@ function SelectedImages({ selected, onChange, large }) {
 }
 
 /**
- * Chọn ảnh cho bài video: ảnh của sản phẩm hoặc mọi ảnh đã tạo, đúng số ảnh template cần (theo thứ tự chọn, đổi thứ tự
+ * Chọn ảnh cho bài video: ảnh của KÊNH (channelId), của sản phẩm hoặc mọi ảnh đã tạo cho kênh, đúng số ảnh template cần (theo thứ tự chọn, đổi thứ tự
  * được). Ảnh để chọn chia trang 1 2 3 ... large: lưới ảnh to hơn (trang sửa bài).
  */
-function VideoImagePicker({ productId, selected, onChange, required, large = false }) {
+export function VideoImagePicker({ channelId, productId, selected, onChange, required, large = false }) {
   const [source, setSource] = useState(productId ? 'product' : 'all');
   const [page, setPage] = useState(1);
   const useProduct = source === 'product' && productId;
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useQuery({
-    queryKey: ['social', 'video-images', useProduct ? productId : 'all', page],
-    queryFn: () => listVideoImages({ productId: useProduct ? productId : undefined, page }),
+    queryKey: ['social', 'video-images', channelId, useProduct ? productId : 'all', page],
+    queryFn: () => listVideoImages({ channelId, productId: useProduct ? productId : undefined, page }),
     // Giữ trang cũ trong lúc tải trang mới, lưới không bị nhảy
     placeholderData: keepPreviousData,
   });

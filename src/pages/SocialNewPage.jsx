@@ -7,10 +7,11 @@ import Icon from '../components/common/Icon';
 import ActionBar from '../components/common/ActionBar';
 import A51ImagePicker from '../components/social/A51ImagePicker';
 import AiContentSwitch, { useAiContentToggle } from '../components/social/AiContentSwitch';
+import { PostChannelSelect } from '../components/social/VideoPostDialogs';
 import { PHOTO_MAX_COUNT, createPostFromImages } from '../api/social';
 
 /**
- * /posts/new: tạo bài từ ảnh đã có trên A51 (lịch sử tạo ảnh), sang trang bài để điền tiêu đề, nội dung và gửi.
+ * /posts/new: chọn kênh rồi tạo bài từ ảnh đã có của kênh đó (lịch sử tạo ảnh, note/bai-dang-theo-kenh.txt), sang trang bài để điền tiêu đề, nội dung và gửi.
  * Bật "AI viết nội dung" thì AI viết sẵn tiêu đề, nội dung, hashtag (note/ai-viet-noi-dung-bai-dang.txt).
  * Tạo ảnh mới nằm ở "Tạo ảnh theo lô" (/batches), mỗi lô có nút "Tạo bài đăng" riêng.
  */
@@ -19,6 +20,7 @@ export default function SocialNewPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const idem = useIdempotencyKey();
+  const [channelId, setChannelId] = useState('');
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -29,7 +31,7 @@ export default function SocialNewPage() {
     setLoading(true);
     setError(null);
     try {
-      const post = await createPostFromImages(selected, idem.key.current, null, ai.on);
+      const post = await createPostFromImages(Number(channelId), selected, idem.key.current, null, ai.on);
       idem.renew();
       queryClient.invalidateQueries({ queryKey: ['social', 'posts'] });
       if (ai.on) queryClient.invalidateQueries({ queryKey: ['me'] });
@@ -67,7 +69,16 @@ export default function SocialNewPage() {
             .
           </p>
         </div>
-        <A51ImagePicker selected={selected} onChange={setSelected} max={PHOTO_MAX_COUNT} />
+        <PostChannelSelect
+          value={channelId}
+          onChange={(v) => {
+            setChannelId(v);
+            // Ảnh đã chọn thuộc kênh cũ -> bỏ
+            setSelected([]);
+          }}
+          hint="Bài giao worker của kênh, chỉ chọn được ảnh tạo cho kênh này."
+        />
+        <A51ImagePicker channelId={channelId} selected={selected} onChange={setSelected} max={PHOTO_MAX_COUNT} />
       </section>
       <ActionBar
         summary={
@@ -81,7 +92,7 @@ export default function SocialNewPage() {
         }
         top={<AiContentSwitch toggle={ai} />}
         error={error}
-        disabled={!selected.length}
+        disabled={!selected.length || !channelId}
         loading={loading}
         onSubmit={submit}
         label="Tạo bài đăng"

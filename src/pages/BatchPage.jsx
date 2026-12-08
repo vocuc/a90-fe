@@ -329,7 +329,8 @@ export default function BatchPage() {
     setBusy('post');
     setError(null);
     try {
-      const post = await createPostFromImages(selected, postKey.key.current, batch.id, ai.on);
+      // Bài thuộc kênh của lô (note/bai-dang-theo-kenh.txt)
+      const post = await createPostFromImages(batch.channel.id, selected, postKey.key.current, batch.id, ai.on);
       postKey.renew();
       queryClient.invalidateQueries({ queryKey: ['social', 'posts'] });
       if (ai.on) queryClient.invalidateQueries({ queryKey: ['me'] });
@@ -535,15 +536,19 @@ export default function BatchPage() {
           ) : (
             <ActionBar
               summary={
-                completed.length ? (
+                !batch.channel ? (
+                  // Lô chưa gắn kênh: không tạo bài được (note/bai-dang-theo-kenh.txt)
+                  'Lô chưa gắn kênh, không tạo bài đăng được'
+                ) : completed.length ? (
                   <>
-                    <b className="text-on-surface">{completed.length}</b> ảnh đã xong, sẵn sàng đăng
+                    <b className="text-on-surface">{completed.length}</b> ảnh đã xong, sẵn sàng đăng lên kênh{' '}
+                    <b className="text-on-surface">{batch.channel.name}</b>
                   </>
                 ) : (
                   'Chưa có ảnh nào tạo xong'
                 )
               }
-              disabled={!completed.length}
+              disabled={!completed.length || !batch.channel}
               onSubmit={startSelecting}
               label="Tạo bài đăng"
               icon="send"
