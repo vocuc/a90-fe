@@ -93,6 +93,15 @@ Lập kế hoạch (/lap-ke-hoach):
 - Video lưu vào kho cùng lô / sản phẩm x kênh; hạn mức video đếm riêng với ảnh.
 - Chi tiết (số clip, prompt chuyển động, bài nào dùng) bàn sau.
 
+7b. LÔ CHỦ SHOP BẤM "TẠO TỰ ĐỘNG" CŨNG VÀO KHO (chốt 2026-12-08, đã làm)
+----------------------------------------
+- Lô bấm "Tạo tự động" có chọn kênh -> lô kho của kênh đó (waiting), tính vào K, bài unboxing lấy được như lô worker tạo.
+  Lô không có kênh / lô tạo tay từng mẫu / lô phối đồ: không vào kho.
+- Cột image_batches.stock_by_worker: true = lô worker tạo khi rảnh -> ảnh vẽ SAU mọi việc khác; lô chủ shop bấm (false)
+  vẽ như thường.
+
+7c. Ảnh lô kho chưa dùng KHÔNG giấu (chốt 2026-12-08): Top N / phối đồ / bài ảnh có sẵn vẫn chọn được ảnh trong lô kho.
+
 8. CÂU HỎI ĐÃ CHỐT
 ----------------------------------------
 A. Tạo kho cho mọi kênh đang hoạt động của shop.

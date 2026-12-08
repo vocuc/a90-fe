@@ -69,7 +69,7 @@ function SourceThumb({ label, name, src, onView }) {
  * - failed: ảnh tạo lỗi
  * - disabled: ảnh đã tắt (chỉ xem, làm mờ)
  */
-function HistoryCard({ kind, order, output, onView }) {
+export function HistoryCard({ kind, order, output, onView }) {
   const download = useDownloadOutput();
   const disable = useDisableOutput();
   const enable = useEnableOutput();
@@ -271,7 +271,7 @@ function HistoryCard({ kind, order, output, onView }) {
 }
 
 // Trải phẳng mỗi ảnh một thẻ. Tab đang hoạt động: đơn chưa có ảnh xong giữ một thẻ trạng thái.
-const cardsOf = (tab, orders) =>
+export const cardsOf = (tab, orders) =>
   orders.flatMap((order) => {
     const outputs = order.outputs ?? [];
     if (tab === 'failed') return outputs.map((output) => ({ key: `${order.id}-${output.id}`, kind: 'failed', order, output }));

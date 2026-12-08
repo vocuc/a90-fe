@@ -220,6 +220,15 @@ function ProductCard({ product, onEdit, onEditTags }) {
             <Icon name="auto_awesome" className="text-base" />
             Tạo ảnh
           </Link>
+          {/* Tài nguyên: ảnh / ảnh phối đồ / video đã tạo cho sản phẩm, lọc theo kênh */}
+          <Link
+            to={`/seller/items/${product.id}/resources`}
+            state={{ product }}
+            className="flex h-8 w-fit items-center gap-1 rounded-lg border border-outline-variant/60 px-3 text-xs font-bold text-on-surface hover:border-primary-container hover:text-primary"
+          >
+            <Icon name="perm_media" className="text-base" />
+            Tài nguyên
+          </Link>
           {product.images.length > 0 && (
             <button
               type="button"

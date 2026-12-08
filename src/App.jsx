@@ -32,6 +32,7 @@ import BatchNewPage from './pages/BatchNewPage';
 import BatchAutoPage from './pages/BatchAutoPage';
 import BatchPage from './pages/BatchPage';
 import ProductsPage from './pages/ProductsPage';
+import ProductResourcesPage from './pages/ProductResourcesPage';
 import CreativeGroupsPage from './pages/CreativeGroupsPage';
 import VideoTemplatesPage from './pages/VideoTemplatesPage';
 import WorkersPage from './pages/WorkersPage';
@@ -73,6 +74,8 @@ export default function App() {
           <Route path="seller/creatives" element={<SellerProductsPage />} />
           {/* Tạo lô tự động (note/auto-tao-lo.txt). Không dùng seller/products: link cũ của Quản lý Creative */}
           <Route path="seller/items" element={<ProductsPage />} />
+          {/* Tài nguyên của 1 sản phẩm: ảnh / phối đồ / video, lọc theo kênh */}
+          <Route path="seller/items/:id/resources" element={<ProductResourcesPage />} />
           <Route path="seller/creative-groups" element={<CreativeGroupsPage />} />
           {/* Template prompt: các block ghép thành prompt dùng chung cho nhiều Creative (note/template-prompt.txt) */}
           <Route path="seller/prompt-templates" element={<PromptTemplatesPage />} />

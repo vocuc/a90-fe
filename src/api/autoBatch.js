@@ -128,6 +128,9 @@ export function saveProduct({ id, name, promptNote = '', hashtags = [], images }
   return client.post(url, form, { timeout: UPLOAD_TIMEOUT }).then(({ data }) => mapProduct(data));
 }
 
+/** Chi tiết 1 sản phẩm (trang Tài nguyên sản phẩm). */
+export const getProduct = (id) => client.get(`/creator/products/${id}`).then(({ data }) => mapProduct(data));
+
 export const deleteProduct = (id) => client.delete(`/creator/products/${id}`);
 
 /** Công tắc Hoạt động / Tắt: tạo lô tự động chỉ dùng sản phẩm đang hoạt động. */
