@@ -34,6 +34,10 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
 - accent_opacity (2026-12-11): độ đậm KHUNG chữ % cho bố cục có khung (layouts[x].opacity = true: ghep_4,
   hook_anh_dau); tap_chi (accent là màu chữ) luôn 100. Bản chụp vào bài + request.cover.accent_opacity; worker
   dang/bia.py box_style -> box_opacity. Thiếu = 100.
+- text_scale (2026-12-11, 60-160, mặc định 100): cỡ chữ hook % so với cỡ gốc của bố cục, mọi bố cục, chỉnh bằng thanh
+  kéo ở trang Mẫu bìa. Khung chữ: cỡ 4.8% x scale (quá 3 dòng thì cắt "…"); tạp chí: cỡ lớn nhất và nhỏ nhất khi tự thu cho
+  vừa 3 dòng đều nhân scale. Nhãn / dòng phụ không đổi. Bản chụp vào bài + request.cover.text_scale; worker
+  dang/bia.py scale_of(). Migration 2026_12_11_130000.
 - text_color / key_color (2026-12-11, #RRGGBB | null): màu chữ trên bìa, chọn ở trang Mẫu bìa (nút "Tự động" = null).
     text_color  màu chữ thường, mọi bố cục. null = tự động (khung: đen / trắng theo độ sáng khung; tạp chí: trắng).
                 Tạp chí: tô hook + dòng phụ.

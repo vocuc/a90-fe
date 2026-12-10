@@ -92,22 +92,23 @@ export const WORKER_WIDTH = 1080;
  * Khung xem trước rộng w px -> { lines: [[[cụm, từ khoá]]], fontPx, lineHeightPx } như worker vẽ ảnh rộng WORKER_WIDTH
  * (thu nhỏ dần, quá 3 dòng thì bỏ phần thừa), cỡ chữ đổi theo tỉ lệ w / WORKER_WIDTH.
  */
-export function layoutTitle(hook, w) {
-  const r = layoutAt(hook, WORKER_WIDTH);
+export function layoutTitle(hook, w, scale = 1) {
+  const r = layoutAt(hook, WORKER_WIDTH, scale);
   const k = w / WORKER_WIDTH;
   return { lines: r.lines, fontPx: r.fontPx * k, lineHeightPx: r.lineHeightPx * k, workerFontPx: r.fontPx };
 }
 
-function layoutAt(hook, w) {
+/** scale: cỡ chữ mẫu bìa (text_scale / 100), nhân cả cỡ lớn nhất lẫn cỡ nhỏ nhất như worker. */
+function layoutAt(hook, w, scale) {
   const toks = tokens(hook);
   const width = w * (1 - 2 * MAGAZINE.marginX);
-  let size = MAGAZINE.titleSize;
+  let size = MAGAZINE.titleSize * scale;
   let fontPx;
   let lines;
   for (;;) {
     fontPx = Math.trunc(w * size);
     lines = wrap(toks, measurer(fontPx), width);
-    if (lines.length <= MAGAZINE.titleLines || size <= MAGAZINE.titleMin) break;
+    if (lines.length <= MAGAZINE.titleLines || size <= MAGAZINE.titleMin * scale) break;
     size -= 0.005;
   }
   return { lines: lines.slice(0, MAGAZINE.titleLines), fontPx, lineHeightPx: Math.trunc(w * size * MAGAZINE.lineHeight) };

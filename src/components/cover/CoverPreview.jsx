@@ -6,6 +6,7 @@
  * opacity: độ đậm khung chữ % (ghep_4 / hook_anh_dau), mặc định 100.
  * textColor: màu chữ thường (null = tự động: đen / trắng theo khung, tạp chí trắng).
  * keyColor: màu cụm *...* của bố cục có khung (null = như chữ thường); tạp chí thì accent là màu nhấn.
+ * textScale: cỡ chữ hook % so với cỡ gốc (mẫu bìa text_scale), mặc định 100.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MAGAZINE, joined, layoutTitle } from './magazineLayout';
@@ -44,10 +45,10 @@ function useMagazineFont() {
  * Chữ bìa tạp chí: nhãn + hook (ngắt dòng, thu nhỏ y như worker) + dòng phụ, vị trí theo số đo worker (px tính từ chiều
  * rộng w của khung, ảnh 3:4).
  */
-function MagazineText({ w, hook, label, subtitle, accent, textColor }) {
+function MagazineText({ w, hook, label, subtitle, accent, textColor, scale }) {
   useMagazineFont();
   if (!w) return null;
-  const { lines, fontPx, lineHeightPx } = layoutTitle(hook, w);
+  const { lines, fontPx, lineHeightPx } = layoutTitle(hook, w, scale);
   const color = textColor || '#FFFFFF';
   const x = w * MAGAZINE.marginX;
   const labelTop = (w * 4) / 3 * MAGAZINE.topY;
@@ -131,12 +132,13 @@ const withAlpha = (hex, opacity = 100) => {
  * thật: cỡ chữ 4.8% chiều rộng, lề 6% mỗi bên, đệm ngang 0.6 / dọc 0.3 cỡ chữ, dòng cao 1.35, font Be Vietnam Pro 800
  * nghiêng (index.html tải từ Google Fonts), ngắt dòng cân như worker.
  */
-function BoxHook({ hook, accent, opacity, textColor, keyColor }) {
+function BoxHook({ hook, accent, opacity, textColor, keyColor, scale = 1 }) {
+  // Cỡ chữ 4.8% chiều rộng x scale; đệm theo cỡ chữ (0.6 / 0.3 em) nên tự to nhỏ theo
   return (
     <div className="absolute inset-x-[6%] top-1/2 -translate-y-1/2 text-center [text-wrap:balance]">
       <span
-        className="inline rounded-[1cqw] px-[2.88cqw] py-[1.44cqw] text-[4.8cqw] font-extrabold italic leading-[1.35] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
-        style={{ background: withAlpha(accent, opacity), color: textColor || textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
+        className="inline rounded-[1cqw] px-[0.6em] py-[0.3em] font-extrabold italic leading-[1.35] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+        style={{ fontSize: `${4.8 * scale}cqw`, background: withAlpha(accent, opacity), color: textColor || textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
       >
         {parts(hook).map((p, i) => (
           <span key={i} style={p.key && keyColor ? { color: keyColor } : undefined}>
@@ -148,11 +150,12 @@ function BoxHook({ hook, accent, opacity, textColor, keyColor }) {
   );
 }
 
-export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, textColor, keyColor, hook, images = [], background, count = 5, className = '' }) {
+export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, textColor, keyColor, textScale = 100, hook, images = [], background, count = 5, className = '' }) {
   const text = (hook || '').trim() || SAMPLE_HOOK;
   const n = images.length || count;
   const rootRef = useRef(null);
   const w = useWidth(rootRef);
+  const scale = (textScale || 100) / 100;
 
   return (
     <div ref={rootRef} className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-container [container-type:inline-size] ${className}`}>
@@ -170,7 +173,7 @@ export default function CoverPreview({ layout, label, subtitle, accent, opacity 
               ))}
             </div>
           )}
-          <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} />
+          <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} scale={scale} />
         </>
       ) : (
         <>
@@ -185,10 +188,11 @@ export default function CoverPreview({ layout, label, subtitle, accent, opacity 
                 subtitle={subtitle ? subtitle.replaceAll('{n}', n) : null}
                 accent={accent}
                 textColor={textColor}
+                scale={scale}
               />
             </>
           ) : (
-            <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} />
+            <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} scale={scale} />
           )}
         </>
       )}

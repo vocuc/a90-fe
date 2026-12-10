@@ -7,6 +7,7 @@ import client from './client';
  *        accent_opacity: độ đậm khung chữ 10-100 % (chỉ bố cục layouts[x].opacity, còn lại luôn 100)
  *        text_color: màu chữ thường #RRGGBB | null (tự động); key_color: màu nhấn cụm *...* (chỉ layouts[x].key_color,
  *        tạp chí thì accent là màu nhấn) | null (như chữ thường)
+ *        text_scale: cỡ chữ hook % so với cỡ gốc của bố cục, 60-160 (mặc định 100)
  *        background_path: upload_path từ POST /social/cover-backgrounds, CHỈ để xem trước (bài không dùng); null = bỏ
  * PUT    /creator/cover-templates/{id}       (như POST, gửi phần muốn sửa)
  * DELETE /creator/cover-templates/{id}       -> 204 (bài đã tạo giữ bản chụp)
@@ -27,6 +28,7 @@ const body = (v) => ({
   accent_opacity: v.accent_opacity ?? 100,
   text_color: v.text_color || null,
   key_color: v.key_color || null,
+  text_scale: v.text_scale ?? 100,
   background_path: v.background_path || null,
   sample_keys: v.sample_keys ?? [],
 });

@@ -67,6 +67,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
     accent_opacity: template?.accent_opacity ?? 100,
     text_color: template?.text_color ?? null,
     key_color: template?.key_color ?? null,
+    text_scale: template?.text_scale ?? 100,
     // Ảnh nền CHỈ để xem trước, bài tạo tay / lập kế hoạch vẫn chọn nền riêng
     background_path: template?.background_path ?? null,
     sample_keys: template?.sample_keys ?? Object.keys(samples),
@@ -196,6 +197,31 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
             {errors.accent_opacity && <p className="mt-1 text-xs text-error">{errors.accent_opacity}</p>}
             {errors.accent && <p className="mt-1 text-xs text-error">{errors.accent}</p>}
           </div>
+          <div>
+            <label className="flex items-center gap-2 text-xs text-on-surface">
+              <span className="shrink-0 font-semibold">Cỡ chữ hook</span>
+              <input
+                type="range"
+                min={60}
+                max={160}
+                step={5}
+                value={v.text_scale}
+                onChange={(e) => set({ text_scale: Number(e.target.value) })}
+                className="w-full accent-primary"
+                aria-label="Cỡ chữ hook"
+              />
+              <span className="w-10 shrink-0 text-right tabular-nums">{v.text_scale}%</span>
+              {v.text_scale !== 100 && (
+                <button type="button" onClick={() => set({ text_scale: 100 })} className="shrink-0 text-[11px] font-semibold text-primary">
+                  Gốc
+                </button>
+              )}
+            </label>
+            <p className="mt-1 text-[11px] text-on-surface-variant">
+              So với cỡ gốc của bố cục. Hook dài quá {layout.key_color ? '3 dòng bị cắt bớt' : '3 dòng thì tự thu nhỏ'}, xem trước để chỉnh.
+            </p>
+            {errors.text_scale && <p className="mt-1 text-xs text-error">{errors.text_scale}</p>}
+          </div>
           <ColorOrAuto
             label="Màu chữ thường"
             value={v.text_color}
@@ -250,6 +276,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
             opacity={layout.opacity ? v.accent_opacity : 100}
             textColor={v.text_color}
             keyColor={layout.key_color ? v.key_color : null}
+            textScale={v.text_scale}
             background={bgUrl}
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -328,7 +355,7 @@ export default function CoverTemplatesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {data.templates.map((t) => (
           <div key={t.id} className="rounded-2xl border border-surface-container p-2">
-            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} textColor={t.text_color} keyColor={t.key_color} background={t.background_url} />
+            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} textColor={t.text_color} keyColor={t.key_color} textScale={t.text_scale} background={t.background_url} />
             <p className="mt-2 truncate text-sm font-bold text-on-surface">
               <span className="mr-1 rounded bg-surface-container px-1 py-0.5 text-[10px] font-semibold text-on-surface-variant">ID {t.id}</span>
               {t.name}
