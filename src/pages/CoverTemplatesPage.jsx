@@ -17,6 +17,7 @@ import {
   getCoverTemplates,
   updateCoverTemplate,
 } from '../api/coverTemplates';
+import { uploadCoverBackground } from '../api/social';
 
 const NAME_MAX = 60;
 const LABEL_MAX = 30;
@@ -32,9 +33,32 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
     label: template?.label ?? '',
     subtitle: template?.subtitle ?? '',
     accent: template?.accent ?? layouts[firstLayout].default_accent,
+    // Ảnh nền CHỈ để xem trước, bài tạo tay / lập kế hoạch vẫn chọn nền riêng
+    background_path: template?.background_path ?? null,
     sample_keys: template?.sample_keys ?? Object.keys(samples),
   }));
   const set = (patch) => setV((cur) => ({ ...cur, ...patch }));
+  const [bgUrl, setBgUrl] = useState(template?.background_url ?? null);
+  const [bgUploading, setBgUploading] = useState(false);
+  const [bgError, setBgError] = useState(null);
+  const uploadBackground = async (file) => {
+    if (!file) return;
+    setBgUploading(true);
+    setBgError(null);
+    try {
+      const res = await uploadCoverBackground(file);
+      set({ background_path: res.upload_path });
+      setBgUrl(res.url);
+    } catch (err) {
+      setBgError(err?.errors?.image?.[0] ?? err?.errors?.image ?? err?.message ?? 'Không tải được ảnh, thử lại.');
+    } finally {
+      setBgUploading(false);
+    }
+  };
+  const clearBackground = () => {
+    set({ background_path: null });
+    setBgUrl(null);
+  };
   const layout = layouts[v.layout];
   const has = (field) => layout.fields.includes(field);
   const mutation = useMutation({
@@ -149,8 +173,34 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
         </div>
         <div>
           <p className="mb-1.5 text-xs font-semibold text-on-surface">Xem trước</p>
-          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} />
-          <p className="mt-1 text-[11px] text-on-surface-variant">Gần giống ảnh worker vẽ, không khớp từng điểm ảnh.</p>
+          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} background={layout.background ? bgUrl : null} />
+          {layout.background && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-outline-variant px-3 py-1.5 text-xs font-semibold text-primary">
+                <Icon name={bgUploading ? 'progress_activity' : 'upload'} className={`text-base ${bgUploading ? 'animate-spin' : ''}`} />
+                {bgUploading ? 'Đang tải...' : bgUrl ? 'Đổi ảnh nền' : 'Tải ảnh nền'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  disabled={bgUploading}
+                  onChange={(e) => {
+                    uploadBackground(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {bgUrl && (
+                <button type="button" onClick={clearBackground} className="text-xs font-semibold text-error">
+                  Bỏ ảnh
+                </button>
+              )}
+            </div>
+          )}
+          {(bgError || errors.background_path) && <p className="mt-1 text-xs text-error">{bgError || errors.background_path}</p>}
+          <p className="mt-1 text-[11px] text-on-surface-variant">
+            Gần giống ảnh worker vẽ, không khớp từng điểm ảnh.{layout.background && ' Ảnh nền chỉ để xem trước, mỗi bài vẫn chọn nền riêng.'}
+          </p>
         </div>
       </div>
     </Dialog>
@@ -200,7 +250,7 @@ export default function CoverTemplatesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {data.templates.map((t) => (
           <div key={t.id} className="rounded-2xl border border-surface-container p-2">
-            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} />
+            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} background={t.background_url} />
             <p className="mt-2 truncate text-sm font-bold text-on-surface">{t.name}</p>
             <p className="truncate text-[11px] text-on-surface-variant">
               {t.layout_name} ·{' '}
