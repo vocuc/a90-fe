@@ -208,7 +208,7 @@ export const createPostFromImages = (channelId, images, idempotencyKey, batchId 
 export const uploadCoverBackground = (file) => {
   const form = new FormData();
   form.append('image', file);
-  return client.post('/social/cover-backgrounds', form, { timeout: 60_000 }).then(({ data }) => data.data);
+  return client.post('/social/cover-backgrounds', form, { timeout: 60_000 }).then(({ data }) => data);
 };
 
 export const createBuiltPost = (channelId, { sampleKey, hook, images, cover, title, content }, idempotencyKey, aiContent = false) =>
