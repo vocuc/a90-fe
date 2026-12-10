@@ -32,7 +32,7 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
                   Ô: accent = màu khung.
 - sample_keys: dạng bài được dùng mẫu: anh_thuong, top_n, one_shoe_many_looks, shoe_by_style. Rỗng = chưa dùng được.
 - background_path (2026-12-11): ảnh nền CHỈ để chủ shop xem trước ở trang Mẫu bìa (tải qua POST /social/cover-backgrounds,
-  chỉ nhận ảnh trong thư mục của chính shop). Bố cục không cần nền thì null. Bài tạo tay / lập kế hoạch KHÔNG dùng,
+  chỉ nhận ảnh trong thư mục của chính shop). Mọi bố cục (Ghép 4: 1 ảnh đã ghép sẵn). Bài tạo tay / lập kế hoạch KHÔNG dùng,
   snapshot() không chép: nền bìa vẫn chọn riêng từng bài. API trả thêm background_url.
 - Font cố định (worker). Chủ shop chọn màu (accent).
 - Xem trước trên A51 bằng HTML/CSS (gần giống, không khớp từng px).

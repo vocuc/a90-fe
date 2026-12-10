@@ -47,13 +47,18 @@ export default function CoverPreview({ layout, label, subtitle, accent, hook, im
     <div className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-container [container-type:inline-size] ${className}`}>
       {layout === 'ghep_4' ? (
         <>
-          <div className="grid size-full grid-cols-2 gap-[0.6cqw] bg-white">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="overflow-hidden">
-                <Img src={images[i]} label={`#${i + 1}`} />
-              </div>
-            ))}
-          </div>
+          {/* Mẫu có ảnh xem trước (đã ghép sẵn) mà chưa có ảnh bài: hiện 1 ảnh thay cho 4 ô */}
+          {background && !images.length ? (
+            <Img src={background} label="" />
+          ) : (
+            <div className="grid size-full grid-cols-2 gap-[0.6cqw] bg-white">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="overflow-hidden">
+                  <Img src={images[i]} label={`#${i + 1}`} />
+                </div>
+              ))}
+            </div>
+          )}
           <BoxHook hook={text} accent={accent} />
         </>
       ) : (
