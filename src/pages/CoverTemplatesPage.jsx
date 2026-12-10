@@ -9,7 +9,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback'
 import { SelectField, TextField } from '../components/common/Form';
 import { useConfirm } from '../components/common/ConfirmDialog';
 import { useCreatorProfile } from '../hooks/creatorQueries';
-import CoverPreview from '../components/cover/CoverPreview';
+import CoverPreview, { textOn } from '../components/cover/CoverPreview';
 import {
   COVER_KEYS,
   createCoverTemplate,
@@ -23,6 +23,37 @@ const NAME_MAX = 60;
 const LABEL_MAX = 30;
 const SUBTITLE_MAX = 60;
 
+/** Ô chọn màu có nút "Tự động" (value null). Bấm "Chọn màu" bắt đầu từ fallback. */
+function ColorOrAuto({ label, value, fallback, autoHint, hint, onChange, error }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-semibold text-on-surface">{label}</p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          aria-pressed={!value}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+            !value ? 'border-primary bg-primary-container/15 text-primary' : 'border-outline-variant/50 text-on-surface-variant'
+          }`}
+        >
+          Tự động
+        </button>
+        <input
+          type="color"
+          value={value || fallback}
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+          className={`h-10 w-14 cursor-pointer rounded-lg border bg-transparent ${value ? 'border-primary' : 'border-outline-variant/40 opacity-60'}`}
+          aria-label={label}
+        />
+        <span className="text-xs text-on-surface-variant">{value || autoHint}</span>
+      </div>
+      {hint && <p className="mt-1 text-[11px] text-on-surface-variant">{hint}</p>}
+      {error && <p className="mt-1 text-xs text-error">{error}</p>}
+    </div>
+  );
+}
+
 /** Thêm (template = null) / sửa mẫu bìa: bố cục + ô chữ của bố cục + màu nhấn + dạng bài được dùng, xem trước bên cạnh. */
 function TemplateDialog({ template, layouts, samples, onClose }) {
   const queryClient = useQueryClient();
@@ -34,6 +65,8 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
     subtitle: template?.subtitle ?? '',
     accent: template?.accent ?? layouts[firstLayout].default_accent,
     accent_opacity: template?.accent_opacity ?? 100,
+    text_color: template?.text_color ?? null,
+    key_color: template?.key_color ?? null,
     // Ảnh nền CHỈ để xem trước, bài tạo tay / lập kế hoạch vẫn chọn nền riêng
     background_path: template?.background_path ?? null,
     sample_keys: template?.sample_keys ?? Object.keys(samples),
@@ -134,7 +167,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
             />
           )}
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-on-surface">Màu nhấn</p>
+            <p className="mb-1.5 text-xs font-semibold text-on-surface">{layout.key_color ? 'Màu khung' : 'Màu nhấn'}</p>
             <div className="flex items-center gap-2">
               <input
                 type="color"
@@ -163,6 +196,25 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
             {errors.accent_opacity && <p className="mt-1 text-xs text-error">{errors.accent_opacity}</p>}
             {errors.accent && <p className="mt-1 text-xs text-error">{errors.accent}</p>}
           </div>
+          <ColorOrAuto
+            label="Màu chữ thường"
+            value={v.text_color}
+            fallback={layout.key_color ? textOn(v.accent) : '#FFFFFF'}
+            autoHint={layout.key_color ? 'Tự động: đen / trắng theo màu khung' : 'Tự động: trắng'}
+            onChange={(c) => set({ text_color: c })}
+            error={errors.text_color}
+          />
+          {layout.key_color && (
+            <ColorOrAuto
+              label="Màu chữ nhấn"
+              value={v.key_color}
+              fallback="#FF5CA8"
+              autoHint="Không tô: cụm *...* cùng màu chữ thường"
+              hint="Tô cho cụm *...* trong hook, VD: Đi làm mang *giày gì* cho sang?"
+              onChange={(c) => set({ key_color: c })}
+              error={errors.key_color}
+            />
+          )}
           <div>
             <p className="mb-1.5 text-xs font-semibold text-on-surface">Dùng cho dạng bài</p>
             <div className="flex flex-wrap gap-2">
@@ -190,7 +242,16 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
         </div>
         <div>
           <p className="mb-1.5 text-xs font-semibold text-on-surface">Xem trước</p>
-          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} opacity={layout.opacity ? v.accent_opacity : 100} background={bgUrl} />
+          <CoverPreview
+            layout={v.layout}
+            label={v.label}
+            subtitle={v.subtitle}
+            accent={v.accent}
+            opacity={layout.opacity ? v.accent_opacity : 100}
+            textColor={v.text_color}
+            keyColor={layout.key_color ? v.key_color : null}
+            background={bgUrl}
+          />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-outline-variant px-3 py-1.5 text-xs font-semibold text-primary">
               <Icon name={bgUploading ? 'progress_activity' : 'upload'} className={`text-base ${bgUploading ? 'animate-spin' : ''}`} />
@@ -267,7 +328,7 @@ export default function CoverTemplatesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {data.templates.map((t) => (
           <div key={t.id} className="rounded-2xl border border-surface-container p-2">
-            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} background={t.background_url} />
+            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} textColor={t.text_color} keyColor={t.key_color} background={t.background_url} />
             <p className="mt-2 truncate text-sm font-bold text-on-surface">
               <span className="mr-1 rounded bg-surface-container px-1 py-0.5 text-[10px] font-semibold text-on-surface-variant">ID {t.id}</span>
               {t.name}

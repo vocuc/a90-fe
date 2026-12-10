@@ -34,6 +34,13 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
 - accent_opacity (2026-12-11): độ đậm KHUNG chữ % cho bố cục có khung (layouts[x].opacity = true: ghep_4,
   hook_anh_dau); tap_chi (accent là màu chữ) luôn 100. Bản chụp vào bài + request.cover.accent_opacity; worker
   dang/bia.py box_style -> box_opacity. Thiếu = 100.
+- text_color / key_color (2026-12-11, #RRGGBB | null): màu chữ trên bìa, chọn ở trang Mẫu bìa (nút "Tự động" = null).
+    text_color  màu chữ thường, mọi bố cục. null = tự động (khung: đen / trắng theo độ sáng khung; tạp chí: trắng).
+                Tạp chí: tô hook + dòng phụ.
+    key_color   màu nhấn cụm *...* trong hook, chỉ bố cục có khung (layouts[x].key_color = true: ghep_4, hook_anh_dau;
+                ô accent đổi tên "Màu khung"). null = cùng màu chữ thường. Tạp chí màu nhấn vẫn là accent (key_color luôn null).
+  Bản chụp vào bài + request.cover.text_color / key_color; worker dang/bia.py (khung: overlay key_color; tạp chí:
+  magazine_cover color).
 - background_path (2026-12-11): ảnh nền CHỈ để chủ shop xem trước ở trang Mẫu bìa (tải qua POST /social/cover-backgrounds,
   chỉ nhận ảnh trong thư mục của chính shop). Mọi bố cục (Ghép 4: 1 ảnh đã ghép sẵn). Bài tạo tay / lập kế hoạch KHÔNG dùng,
   snapshot() không chép: nền bìa vẫn chọn riêng từng bài. API trả thêm background_url.

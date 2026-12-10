@@ -3,6 +3,8 @@
  * Cỡ chữ theo chiều rộng khung (đơn vị cqw), tỉ lệ 3:4 như ảnh TikTok.
  * layout: ghep_4 | tap_chi | hook_anh_dau. images: link các ảnh slide (ghep_4 dùng 4 ảnh đầu). background: link ảnh nền.
  * opacity: độ đậm khung chữ % (ghep_4 / hook_anh_dau), mặc định 100.
+ * textColor: màu chữ thường (null = tự động: đen / trắng theo khung, tạp chí trắng).
+ * keyColor: màu cụm *...* của bố cục có khung (null = như chữ thường); tạp chí thì accent là màu nhấn.
  */
 const SAMPLE_HOOK = 'Đi làm mang *giày gì* cho sang?';
 
@@ -34,20 +36,24 @@ const withAlpha = (hex, opacity = 100) => {
   return `rgba(${r}, ${g}, ${b}, ${Math.min(100, Math.max(0, opacity ?? 100)) / 100})`;
 };
 
-function BoxHook({ hook, accent, opacity }) {
+function BoxHook({ hook, accent, opacity, textColor, keyColor }) {
   return (
     <div className="absolute inset-x-[5%] top-1/2 -translate-y-1/2 text-center">
       <span
         className="inline rounded-[1cqw] px-[2.5cqw] py-[1cqw] text-[5cqw] font-extrabold italic leading-[1.5] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
-        style={{ background: withAlpha(accent, opacity), color: textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
+        style={{ background: withAlpha(accent, opacity), color: textColor || textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
       >
-        {hook.replaceAll('*', '')}
+        {parts(hook).map((p, i) => (
+          <span key={i} style={p.key && keyColor ? { color: keyColor } : undefined}>
+            {p.text}
+          </span>
+        ))}
       </span>
     </div>
   );
 }
 
-export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, hook, images = [], background, count = 5, className = '' }) {
+export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, textColor, keyColor, hook, images = [], background, count = 5, className = '' }) {
   const text = (hook || '').trim() || SAMPLE_HOOK;
   const n = images.length || count;
 
@@ -67,7 +73,7 @@ export default function CoverPreview({ layout, label, subtitle, accent, opacity 
               ))}
             </div>
           )}
-          <BoxHook hook={text} accent={accent} opacity={opacity} />
+          <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} />
         </>
       ) : (
         <>
@@ -81,18 +87,22 @@ export default function CoverPreview({ layout, label, subtitle, accent, opacity 
                     {label}
                   </p>
                 )}
-                <p className="mt-[2cqw] text-[10.5cqw] font-bold leading-[1.08] text-white" style={{ fontFamily: 'Cambria, Georgia, serif' }}>
+                <p className="mt-[2cqw] text-[10.5cqw] font-bold leading-[1.08] text-white" style={{ fontFamily: 'Cambria, Georgia, serif', color: textColor || undefined }}>
                   {parts(text).map((p, i) => (
                     <span key={i} style={p.key ? { color: accent } : undefined}>
                       {p.text}
                     </span>
                   ))}
                 </p>
-                {subtitle && <p className="mt-[2cqw] text-[3.8cqw] font-semibold text-white/90">{subtitle.replaceAll('{n}', n)}</p>}
+                {subtitle && (
+                  <p className="mt-[2cqw] text-[3.8cqw] font-semibold text-white/90" style={textColor ? { color: textColor } : undefined}>
+                    {subtitle.replaceAll('{n}', n)}
+                  </p>
+                )}
               </div>
             </>
           ) : (
-            <BoxHook hook={text} accent={accent} opacity={opacity} />
+            <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} />
           )}
         </>
       )}

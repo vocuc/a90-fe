@@ -5,6 +5,8 @@ import client from './client';
  * GET    /creator/cover-templates            -> { templates, layouts, samples, post_types }
  * POST   /creator/cover-templates            { name, layout, label?, subtitle?, accent?, background_path?, sample_keys? } -> 201 { data }
  *        accent_opacity: độ đậm khung chữ 10-100 % (chỉ bố cục layouts[x].opacity, còn lại luôn 100)
+ *        text_color: màu chữ thường #RRGGBB | null (tự động); key_color: màu nhấn cụm *...* (chỉ layouts[x].key_color,
+ *        tạp chí thì accent là màu nhấn) | null (như chữ thường)
  *        background_path: upload_path từ POST /social/cover-backgrounds, CHỈ để xem trước (bài không dùng); null = bỏ
  * PUT    /creator/cover-templates/{id}       (như POST, gửi phần muốn sửa)
  * DELETE /creator/cover-templates/{id}       -> 204 (bài đã tạo giữ bản chụp)
@@ -23,6 +25,8 @@ const body = (v) => ({
   subtitle: v.subtitle?.trim() || null,
   accent: v.accent || null,
   accent_opacity: v.accent_opacity ?? 100,
+  text_color: v.text_color || null,
+  key_color: v.key_color || null,
   background_path: v.background_path || null,
   sample_keys: v.sample_keys ?? [],
 });
