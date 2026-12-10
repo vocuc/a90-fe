@@ -108,7 +108,7 @@ export default function PostSamplesTab({ channel }) {
           <h2 className="text-sm font-bold text-on-surface">
             {g.label} <span className="font-normal text-outline">({g.items.length})</span>
           </h2>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {g.items.map((s) => (
               <SampleCard key={s.key} sample={s} percent={percents[s.key]} />
             ))}

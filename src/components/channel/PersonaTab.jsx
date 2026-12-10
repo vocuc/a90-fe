@@ -33,7 +33,7 @@ export default function PersonaTab({ channel }) {
         title="Chân dung khách hàng"
         subtitle="Kế hoạch chọn hook, giọng văn theo chân dung này. Để trống thì đội A51 tự soạn từ sản phẩm của shop khi lập kế hoạch."
       >
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {fields.map((key) => (
           <TextField
             key={key}

@@ -286,7 +286,7 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
   const hasPostImages = postImages.length > 0;
 
   return (
-    <li className={`flex gap-2 rounded-xl border border-outline-variant/40 p-2 sm:gap-3 ${cancelled ? 'opacity-50' : ''}`}>
+    <li className={`flex min-w-0 gap-2 rounded-xl border border-outline-variant/40 p-2 sm:gap-3 ${cancelled ? 'opacity-50' : ''}`}>
       <div className="flex shrink-0 gap-1">
         {/* Điện thoại chỉ hiện ảnh đầu để chừa chỗ cho chữ; từ sm hiện tới 3 ảnh */}
         {postImages.slice(0, 3).map((img, i) => (
@@ -334,8 +334,8 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
             </span>
           )}
         </div>
-        <p className="line-clamp-2 text-sm font-semibold text-on-surface">{item.hook}</p>
-        {item.title && <p className="truncate text-xs text-on-surface-variant">{item.title}</p>}
+        <p className="line-clamp-2 break-words text-sm font-semibold text-on-surface">{item.hook}</p>
+        {item.title && <p className="line-clamp-2 break-words text-xs text-on-surface-variant">{item.title}</p>}
         {item.outfit?.tags?.length > 0 && (
           <p className="truncate text-[11px] text-on-surface-variant">Tìm outfit theo: {item.outfit.tags.map((t) => `#${t}`).join(' ')}</p>
         )}
@@ -455,7 +455,7 @@ function PlanDetail({ channelId, planId }) {
           {plan.warnings.map((w) => <li key={w}>{w}</li>)}
         </ul>
       )}
-      <ul className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         {/* Kỳ chưa huỷ: bài đã huỷ (nút X bản cũ) coi như đã xoá, không hiện */}
         {plan.items.filter((item) => !open || item.status !== 'cancelled').map((item) => (
           <PlanItem key={item.id} channelId={channelId} planId={planId} item={item} canCancel={open} canEdit={plan.status === 'draft'} />

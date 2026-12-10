@@ -84,7 +84,7 @@ export default function SettingsTab({ channel }) {
   };
 
   return (
-    <form className="grid items-start gap-4 lg:grid-cols-2" onSubmit={submit}>
+    <form className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2" onSubmit={submit}>
       <Section title="Kênh">
         <TextField label="Tên kênh" icon="badge" value={form.name} maxLength={100} onChange={(e) => change({ name: e.target.value })} error={errors.name} />
         <SelectField label="Worker đăng bài" value={form.workerId} onChange={(e) => change({ workerId: e.target.value })} error={errors.worker_id}

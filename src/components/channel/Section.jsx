@@ -1,12 +1,12 @@
 /** Khung 1 nhóm trong các tab của trang kênh. */
 export default function Section({ title, subtitle, action, children }) {
   return (
-    <section className="space-y-3 rounded-2xl border border-outline-variant/40 p-4">
+    <section className="min-w-0 space-y-3 rounded-2xl border border-outline-variant/40 p-4">
       {/* Màn hẹp: nút bên phải (action) xuống dòng thay vì ép tiêu đề */}
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-[10rem] flex-1">
-          <h2 className="text-base font-bold text-on-surface">{title}</h2>
-          {subtitle && <p className="text-xs text-on-surface-variant">{subtitle}</p>}
+          <h2 className="break-words text-base font-bold text-on-surface">{title}</h2>
+          {subtitle && <p className="break-words text-xs text-on-surface-variant">{subtitle}</p>}
         </div>
         {action}
       </div>

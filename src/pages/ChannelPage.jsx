@@ -89,7 +89,7 @@ const BackLink = ({ to = '/tools', label = 'Quay lại' }) => <BackButton fallba
 function ChannelList({ items, canCreate, max }) {
   return (
     <div className="mx-auto max-w-3xl space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {items.map((c) => (
           <Link
             key={c.id}
