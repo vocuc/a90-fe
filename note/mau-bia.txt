@@ -45,6 +45,14 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
   chỉ nhận ảnh trong thư mục của chính shop). Mọi bố cục (Ghép 4: 1 ảnh đã ghép sẵn). Bài tạo tay / lập kế hoạch KHÔNG dùng,
   snapshot() không chép: nền bìa vẫn chọn riêng từng bài. API trả thêm background_url.
 - Font cố định (worker). Chủ shop chọn màu (accent).
+  Xem trước khớp số dòng với ảnh worker (2026-12-11):
+    khung chữ (ghep_4, hook_anh_dau)  Be Vietnam Pro ExtraBold Italic (index.html tải Google Fonts), số đo theo
+                                      BIA_TIKTOK[1] của worker.
+    tạp chí                           hook in bằng Noto Serif 700 (worker fonts/NotoSerif-VF.ttf, web Google Fonts; bỏ
+                                      Cambria vì điện thoại không có). src/components/cover/magazineLayout.js chép luật
+                                      ngắt dòng / thu nhỏ của worker (dang/one_shoe_many_looks.py), tính ở ảnh rộng 1080
+                                      rồi thu theo khung; hai bên đo chữ không kerning, không làm tròn. Sửa luật một bên
+                                      thì sửa cả bên kia.
 - Xem trước trên A51 bằng HTML/CSS (gần giống, không khớp từng px).
 - Sửa / xoá mẫu: bài đã tạo giữ nguyên (bài lưu bản chụp).
 

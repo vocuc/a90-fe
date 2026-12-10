@@ -1,12 +1,102 @@
 /**
- * Xem trước BÌA theo mẫu bìa bằng HTML/CSS (note/mau-bia.txt: gần giống ảnh content-worker vẽ, không khớp từng px).
+ * Xem trước BÌA theo mẫu bìa bằng HTML/CSS (note/mau-bia.txt: gần giống ảnh content-worker vẽ, không khớp từng px; số dòng
+ * hook khớp worker: khung chữ theo số đo worker, tạp chí ngắt dòng bằng magazineLayout.js).
  * Cỡ chữ theo chiều rộng khung (đơn vị cqw), tỉ lệ 3:4 như ảnh TikTok.
  * layout: ghep_4 | tap_chi | hook_anh_dau. images: link các ảnh slide (ghep_4 dùng 4 ảnh đầu). background: link ảnh nền.
  * opacity: độ đậm khung chữ % (ghep_4 / hook_anh_dau), mặc định 100.
  * textColor: màu chữ thường (null = tự động: đen / trắng theo khung, tạp chí trắng).
  * keyColor: màu cụm *...* của bố cục có khung (null = như chữ thường); tạp chí thì accent là màu nhấn.
  */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MAGAZINE, joined, layoutTitle } from './magazineLayout';
+
 const SAMPLE_HOOK = 'Đi làm mang *giày gì* cho sang?';
+
+/** Chiều rộng (px) của phần tử, cập nhật khi đổi cỡ. */
+function useWidth(ref) {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return width;
+}
+
+/** Chờ font Noto Serif (Google Fonts) tải xong rồi mới đo chữ, không thì đo bằng font thay thế. */
+function useMagazineFont() {
+  const [ready, setReady] = useState(() => document.fonts?.check?.(`${MAGAZINE.weight} 20px ${MAGAZINE.font}`) ?? true);
+  useEffect(() => {
+    if (ready || !document.fonts) return undefined;
+    let alive = true;
+    document.fonts.load(`${MAGAZINE.weight} 20px ${MAGAZINE.font}`).finally(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+  return ready;
+}
+
+/**
+ * Chữ bìa tạp chí: nhãn + hook (ngắt dòng, thu nhỏ y như worker) + dòng phụ, vị trí theo số đo worker (px tính từ chiều
+ * rộng w của khung, ảnh 3:4).
+ */
+function MagazineText({ w, hook, label, subtitle, accent, textColor }) {
+  useMagazineFont();
+  if (!w) return null;
+  const { lines, fontPx, lineHeightPx } = layoutTitle(hook, w);
+  const color = textColor || '#FFFFFF';
+  const x = w * MAGAZINE.marginX;
+  const labelTop = (w * 4) / 3 * MAGAZINE.topY;
+  const titleTop = labelTop + w * MAGAZINE.labelSize * 1.9;
+  const subTop = titleTop + lines.length * lineHeightPx + w * MAGAZINE.subSize * 0.6;
+  return (
+    <>
+      {label && (
+        <p
+          className="absolute whitespace-nowrap font-bold"
+          style={{ left: x, top: labelTop, fontSize: w * MAGAZINE.labelSize, lineHeight: 1, letterSpacing: '0.18em', color: accent }}
+        >
+          {label}
+        </p>
+      )}
+      {lines.map((line, i) => (
+        <p
+          key={i}
+          aria-hidden={i > 0}
+          className="absolute whitespace-pre"
+          style={{
+            left: x,
+            top: titleTop + i * lineHeightPx,
+            fontSize: fontPx,
+            lineHeight: `${lineHeightPx}px`,
+            fontFamily: MAGAZINE.font,
+            fontWeight: MAGAZINE.weight,
+            color,
+          }}
+        >
+          {line.map(([t, key], k) => (
+            <span key={k} style={key ? { color: accent } : undefined}>
+              {(k === 0 || /^[?!.,:;…)]/.test(t) ? '' : ' ') + t}
+            </span>
+          ))}
+        </p>
+      ))}
+      {subtitle && (
+        <p
+          className="absolute whitespace-nowrap font-semibold"
+          style={{ left: x, top: subTop, fontSize: w * MAGAZINE.subSize, lineHeight: 1, color: textColor || 'rgba(235,235,235,1)' }}
+        >
+          {subtitle}
+        </p>
+      )}
+      <span className="sr-only">{lines.map(joined).join(' ')}</span>
+    </>
+  );
+}
 
 /** Chữ đen trên màu sáng, trắng trên màu tối (như content-worker). */
 export const textOn = (hex) => {
@@ -36,11 +126,16 @@ const withAlpha = (hex, opacity = 100) => {
   return `rgba(${r}, ${g}, ${b}, ${Math.min(100, Math.max(0, opacity ?? 100)) / 100})`;
 };
 
+/**
+ * Khung chữ kiểu TikTok, số đo theo content-worker (cw/kieu_chu.py BIA_TIKTOK[1] + cw/overlay.py) để xuống dòng giống ảnh
+ * thật: cỡ chữ 4.8% chiều rộng, lề 6% mỗi bên, đệm ngang 0.6 / dọc 0.3 cỡ chữ, dòng cao 1.35, font Be Vietnam Pro 800
+ * nghiêng (index.html tải từ Google Fonts), ngắt dòng cân như worker.
+ */
 function BoxHook({ hook, accent, opacity, textColor, keyColor }) {
   return (
-    <div className="absolute inset-x-[5%] top-1/2 -translate-y-1/2 text-center">
+    <div className="absolute inset-x-[6%] top-1/2 -translate-y-1/2 text-center [text-wrap:balance]">
       <span
-        className="inline rounded-[1cqw] px-[2.5cqw] py-[1cqw] text-[5cqw] font-extrabold italic leading-[1.5] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
+        className="inline rounded-[1cqw] px-[2.88cqw] py-[1.44cqw] text-[4.8cqw] font-extrabold italic leading-[1.35] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
         style={{ background: withAlpha(accent, opacity), color: textColor || textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
       >
         {parts(hook).map((p, i) => (
@@ -56,9 +151,11 @@ function BoxHook({ hook, accent, opacity, textColor, keyColor }) {
 export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, textColor, keyColor, hook, images = [], background, count = 5, className = '' }) {
   const text = (hook || '').trim() || SAMPLE_HOOK;
   const n = images.length || count;
+  const rootRef = useRef(null);
+  const w = useWidth(rootRef);
 
   return (
-    <div className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-container [container-type:inline-size] ${className}`}>
+    <div ref={rootRef} className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-container [container-type:inline-size] ${className}`}>
       {layout === 'ghep_4' ? (
         <>
           {/* Mẫu có ảnh xem trước (đã ghép sẵn) mà chưa có ảnh bài: hiện 1 ảnh thay cho 4 ô */}
@@ -81,25 +178,14 @@ export default function CoverPreview({ layout, label, subtitle, accent, opacity 
           {layout === 'tap_chi' ? (
             <>
               <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-black/70 to-transparent" />
-              <div className="absolute inset-x-[7%] top-[6.5%] text-left">
-                {label && (
-                  <p className="text-[3.4cqw] font-bold tracking-[0.18em]" style={{ color: accent }}>
-                    {label}
-                  </p>
-                )}
-                <p className="mt-[2cqw] text-[10.5cqw] font-bold leading-[1.08] text-white" style={{ fontFamily: 'Cambria, Georgia, serif', color: textColor || undefined }}>
-                  {parts(text).map((p, i) => (
-                    <span key={i} style={p.key ? { color: accent } : undefined}>
-                      {p.text}
-                    </span>
-                  ))}
-                </p>
-                {subtitle && (
-                  <p className="mt-[2cqw] text-[3.8cqw] font-semibold text-white/90" style={textColor ? { color: textColor } : undefined}>
-                    {subtitle.replaceAll('{n}', n)}
-                  </p>
-                )}
-              </div>
+              <MagazineText
+                w={w}
+                hook={text}
+                label={label}
+                subtitle={subtitle ? subtitle.replaceAll('{n}', n) : null}
+                accent={accent}
+                textColor={textColor}
+              />
             </>
           ) : (
             <BoxHook hook={text} accent={accent} opacity={opacity} textColor={textColor} keyColor={keyColor} />
