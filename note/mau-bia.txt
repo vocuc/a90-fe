@@ -77,4 +77,10 @@ Bài lô "Outfit - theo sản phẩm" / "Chọn giày theo Gu" có mẫu bìa: b
 - Job lập kế hoạch nhận danh sách mẫu bìa của shop (id, name, layout, label, subtitle, sample_keys).
 - Mỗi bài top_n / one_shoe_many_looks / shoe_by_style: Claude TỰ CHỌN mẫu bìa hợp hook (cover_template_id). Bài top_n
   dùng mẫu cần ảnh nền thì gửi thêm cover_image (ref 1 ảnh của kênh, khác các ảnh slide).
-- Không có mẫu nào gắn dạng bài đó: bài không có mẫu bìa (như cũ).
+- BẮT BUỘC có mẫu bìa (người dùng chốt 2026-12-11) với top_n / one_shoe_many_looks / shoe_by_style
+  (CoverTemplate::PLAN_REQUIRED_SAMPLES; bài video không tính):
+    + Bấm lập kế hoạch / tạo bổ sung mà tuyến đã duyệt có dạng bài đó nhưng shop chưa có mẫu nào gắn dạng đó: 409
+      COVER_TEMPLATES_REQUIRED "Shop chưa có mẫu bìa cho dạng bài: ... Vào Công cụ > Mẫu bìa ..." (trang Kế hoạch có
+      link "Tạo mẫu bìa").
+    + Bài lệnh gửi lên (kể cả làm lại) thiếu cover_template_id: bị từ chối (chưa có mẫu: báo chủ shop tạo mẫu trước).
+  Dạng khác (lookbook, unboxing, video): không dùng mẫu bìa như trước.

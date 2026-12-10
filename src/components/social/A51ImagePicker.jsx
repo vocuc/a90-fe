@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CoverImage from '../common/CoverImage';
+import FilterPicker from '../common/FilterPicker';
 import Icon from '../common/Icon';
 import { EmptyState, ErrorState, Skeleton } from '../common/Feedback';
-import { thumbOf, useGenerationHistory } from '../../hooks/generationQueries';
+import { thumbOf, useGenerationFilters, useGenerationHistory } from '../../hooks/generationQueries';
 
 const GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6';
 
@@ -11,10 +13,15 @@ const GRID = 'grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6';
  * dùng ảnh của kênh; chưa chọn kênh thì chưa hiện ảnh).
  * selected: [{ key, generationId, outputId, url, thumbUrl, creativeSlug, creativeTitle }] theo thứ tự chọn.
  * exclude: key (`${generationId}_${outputId}`) của ảnh đã có trong bài, không cho chọn lại.
+ * Lọc theo sản phẩm (generations.product_id); ảnh đã chọn giữ nguyên khi đổi bộ lọc.
  */
 export default function A51ImagePicker({ channelId, selected, onChange, max, exclude = [] }) {
+  const [productId, setProductId] = useState('');
+  const { data: filters } = useGenerationFilters();
+  const products = filters?.products ?? [];
   const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGenerationHistory(20, undefined, {
     channel: channelId ? String(channelId) : undefined,
+    productId: productId || undefined,
   });
 
   const images = (data?.pages ?? [])
@@ -44,18 +51,36 @@ export default function A51ImagePicker({ channelId, selected, onChange, max, exc
   if (!channelId) {
     return <EmptyState icon="tv" message="Chọn kênh trước để thấy ảnh tạo cho kênh đó." />;
   }
-  if (error) return <ErrorState error={error} onRetry={refetch} />;
-  if (isLoading) {
-    return (
+  const filter = (products.length > 0 || productId) && (
+    <div className="flex max-w-sm items-center gap-2">
+      <FilterPicker
+        label="Lọc ảnh theo sản phẩm"
+        allLabel="Tất cả sản phẩm"
+        icon="inventory_2"
+        value={productId}
+        options={products.map((p) => ({ value: p.id, label: p.name || `Sản phẩm #${p.id}`, image: p.cover_url }))}
+        onChange={setProductId}
+      />
+    </div>
+  );
+  let body;
+  if (error) body = <ErrorState error={error} onRetry={refetch} />;
+  else if (isLoading) {
+    body = (
       <div className={GRID}>
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="aspect-square" />
         ))}
       </div>
     );
-  }
-  if (!images.length) {
-    return (
+  } else if (!images.length) {
+    body = productId ? (
+      <EmptyState icon="photo_library" message="Sản phẩm này chưa có ảnh nào tạo cho kênh này.">
+        <button type="button" onClick={() => setProductId('')} className="text-sm font-bold text-primary hover:underline">
+          Xem tất cả sản phẩm
+        </button>
+      </EmptyState>
+    ) : (
       <EmptyState icon="photo_library" message="Kênh này chưa có ảnh nào (ảnh tạo không chọn kênh không dùng được).">
         <Link to="/posts/new?source=new" replace className="text-sm font-bold text-primary hover:underline">
           Tạo ảnh mới
@@ -63,9 +88,18 @@ export default function A51ImagePicker({ channelId, selected, onChange, max, exc
       </EmptyState>
     );
   }
+  if (body) {
+    return (
+      <div className="space-y-3">
+        {filter}
+        {body}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
+      {filter}
       <div className={GRID}>
         {images.map((img) => {
           const n = order(img.key);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Dialog from '../common/Dialog';
 import Icon from '../common/Icon';
@@ -601,7 +601,20 @@ function NewPlanDialog({ channelId, noteMax, fillPlan = null, onClose }) {
         onChange={(e) => setNote(e.target.value)}
         placeholder="VD: tuần này đẩy giày đi tiệc cuối năm, hook vui hơn"
       />
-      {mutation.error && <FormAlert>{mutation.error.message}</FormAlert>}
+      {mutation.error && (
+        <FormAlert>
+          {mutation.error.message}
+          {/* Lập kế hoạch bắt buộc có mẫu bìa cho dạng bài có bìa (note/mau-bia.txt, 2026-12-11) */}
+          {mutation.error.code === 'COVER_TEMPLATES_REQUIRED' && (
+            <>
+              {' '}
+              <Link to="/seller/cover-templates" className="font-bold underline">
+                Tạo mẫu bìa
+              </Link>
+            </>
+          )}
+        </FormAlert>
+      )}
     </Dialog>
   );
 }
