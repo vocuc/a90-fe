@@ -185,7 +185,7 @@ export default function SocialNewPage() {
                     aria-pressed={t.id === templateId}
                     className={`rounded-xl border-2 p-1 text-left ${t.id === templateId ? 'border-primary' : 'border-transparent hover:border-outline-variant/50'}`}
                   >
-                    <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} hook={hook} />
+                    <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} hook={hook} />
                     <p className="mt-1 truncate text-[11px] font-semibold text-on-surface">{t.name}</p>
                   </button>
                 ))}
@@ -293,6 +293,7 @@ export default function SocialNewPage() {
               label={template.label}
               subtitle={template.subtitle}
               accent={template.accent}
+              opacity={template.accent_opacity}
               hook={hook}
               images={selected.map((s) => s.thumbUrl || s.url)}
               background={background[0]?.thumbUrl || background[0]?.url}

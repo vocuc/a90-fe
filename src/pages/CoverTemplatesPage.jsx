@@ -33,6 +33,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
     label: template?.label ?? '',
     subtitle: template?.subtitle ?? '',
     accent: template?.accent ?? layouts[firstLayout].default_accent,
+    accent_opacity: template?.accent_opacity ?? 100,
     // Ảnh nền CHỈ để xem trước, bài tạo tay / lập kế hoạch vẫn chọn nền riêng
     background_path: template?.background_path ?? null,
     sample_keys: template?.sample_keys ?? Object.keys(samples),
@@ -75,7 +76,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
   return (
     <Dialog
       wide
-      title={template ? 'Sửa mẫu bìa' : 'Thêm mẫu bìa'}
+      title={template ? `Sửa mẫu bìa #${template.id}` : 'Thêm mẫu bìa'}
       onClose={onClose}
       footer={
         <>
@@ -144,6 +145,22 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
               />
               <span className="text-xs text-on-surface-variant">{layout.accent}</span>
             </div>
+            {layout.opacity && (
+              <label className="mt-2 flex items-center gap-2 text-xs text-on-surface">
+                <span className="shrink-0 font-semibold">Độ đậm khung</span>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={v.accent_opacity}
+                  onChange={(e) => set({ accent_opacity: Number(e.target.value) })}
+                  className="w-full accent-primary"
+                />
+                <span className="w-10 shrink-0 text-right tabular-nums">{v.accent_opacity}%</span>
+              </label>
+            )}
+            {errors.accent_opacity && <p className="mt-1 text-xs text-error">{errors.accent_opacity}</p>}
             {errors.accent && <p className="mt-1 text-xs text-error">{errors.accent}</p>}
           </div>
           <div>
@@ -173,7 +190,7 @@ function TemplateDialog({ template, layouts, samples, onClose }) {
         </div>
         <div>
           <p className="mb-1.5 text-xs font-semibold text-on-surface">Xem trước</p>
-          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} background={bgUrl} />
+          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} opacity={layout.opacity ? v.accent_opacity : 100} background={bgUrl} />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-outline-variant px-3 py-1.5 text-xs font-semibold text-primary">
               <Icon name={bgUploading ? 'progress_activity' : 'upload'} className={`text-base ${bgUploading ? 'animate-spin' : ''}`} />
@@ -250,8 +267,11 @@ export default function CoverTemplatesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {data.templates.map((t) => (
           <div key={t.id} className="rounded-2xl border border-surface-container p-2">
-            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} background={t.background_url} />
-            <p className="mt-2 truncate text-sm font-bold text-on-surface">{t.name}</p>
+            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} opacity={t.accent_opacity} background={t.background_url} />
+            <p className="mt-2 truncate text-sm font-bold text-on-surface">
+              <span className="mr-1 rounded bg-surface-container px-1 py-0.5 text-[10px] font-semibold text-on-surface-variant">ID {t.id}</span>
+              {t.name}
+            </p>
             <p className="truncate text-[11px] text-on-surface-variant">
               {t.layout_name} ·{' '}
               {t.sample_keys.length ? t.sample_keys.map((k) => data.samples[k] ?? k).join(', ') : 'Chưa gắn dạng bài'}

@@ -20,7 +20,7 @@ Kiểu chữ trên từng ảnh: CỐ ĐỊNH theo content-worker (cw/kieu_chu.p
 
 3. Mẫu bìa (bảng cover_templates, theo SHOP, dùng chung mọi kênh)
 ------------------------------------------------------------------
-Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#RRGGBB), background_path, sample_keys (json), timestamps.
+Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#RRGGBB), accent_opacity (10-100, mặc định 100), background_path, sample_keys (json), timestamps.
 - layout = BỐ CỤC, code nằm ở content-worker (FlowKit content-worker/dang/bia.py). Chủ shop chọn bố cục rồi điền các ô của bố cục đó:
     ghep_4        Ghép 4 ảnh đầu (2x2) + hook ở giữa trong khung (kiểu TikTok). KHÔNG cần ảnh nền.
                   Ô: accent = màu khung (chữ tự đen / trắng theo độ sáng khung).
@@ -31,6 +31,9 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
     hook_anh_dau  Hook in giữa ảnh nền trong khung (kiểu TikTok). CẦN ảnh nền.
                   Ô: accent = màu khung.
 - sample_keys: dạng bài được dùng mẫu: anh_thuong, top_n, one_shoe_many_looks, shoe_by_style. Rỗng = chưa dùng được.
+- accent_opacity (2026-12-11): độ đậm KHUNG chữ % cho bố cục có khung (layouts[x].opacity = true: ghep_4,
+  hook_anh_dau); tap_chi (accent là màu chữ) luôn 100. Bản chụp vào bài + request.cover.accent_opacity; worker
+  dang/bia.py box_style -> box_opacity. Thiếu = 100.
 - background_path (2026-12-11): ảnh nền CHỈ để chủ shop xem trước ở trang Mẫu bìa (tải qua POST /social/cover-backgrounds,
   chỉ nhận ảnh trong thư mục của chính shop). Mọi bố cục (Ghép 4: 1 ảnh đã ghép sẵn). Bài tạo tay / lập kế hoạch KHÔNG dùng,
   snapshot() không chép: nền bìa vẫn chọn riêng từng bài. API trả thêm background_url.

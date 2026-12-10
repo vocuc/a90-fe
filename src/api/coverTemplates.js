@@ -4,6 +4,7 @@ import client from './client';
  * Mẫu bìa của shop, dùng chung mọi kênh (note/mau-bia.txt).
  * GET    /creator/cover-templates            -> { templates, layouts, samples, post_types }
  * POST   /creator/cover-templates            { name, layout, label?, subtitle?, accent?, background_path?, sample_keys? } -> 201 { data }
+ *        accent_opacity: độ đậm khung chữ 10-100 % (chỉ bố cục layouts[x].opacity, còn lại luôn 100)
  *        background_path: upload_path từ POST /social/cover-backgrounds, CHỈ để xem trước (bài không dùng); null = bỏ
  * PUT    /creator/cover-templates/{id}       (như POST, gửi phần muốn sửa)
  * DELETE /creator/cover-templates/{id}       -> 204 (bài đã tạo giữ bản chụp)
@@ -21,6 +22,7 @@ const body = (v) => ({
   label: v.label?.trim() || null,
   subtitle: v.subtitle?.trim() || null,
   accent: v.accent || null,
+  accent_opacity: v.accent_opacity ?? 100,
   background_path: v.background_path || null,
   sample_keys: v.sample_keys ?? [],
 });

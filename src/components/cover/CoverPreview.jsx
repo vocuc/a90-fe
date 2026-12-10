@@ -2,6 +2,7 @@
  * Xem trước BÌA theo mẫu bìa bằng HTML/CSS (note/mau-bia.txt: gần giống ảnh content-worker vẽ, không khớp từng px).
  * Cỡ chữ theo chiều rộng khung (đơn vị cqw), tỉ lệ 3:4 như ảnh TikTok.
  * layout: ghep_4 | tap_chi | hook_anh_dau. images: link các ảnh slide (ghep_4 dùng 4 ảnh đầu). background: link ảnh nền.
+ * opacity: độ đậm khung chữ % (ghep_4 / hook_anh_dau), mặc định 100.
  */
 const SAMPLE_HOOK = 'Đi làm mang *giày gì* cho sang?';
 
@@ -26,12 +27,19 @@ const Placeholder = ({ label }) => (
 const Img = ({ src, label }) =>
   src ? <img src={src} alt="" className="size-full object-cover" /> : <Placeholder label={label} />;
 
-function BoxHook({ hook, accent }) {
+/** #RRGGBB + độ đậm % -> rgba() */
+const withAlpha = (hex, opacity = 100) => {
+  const h = (hex || '#FFFFFF').replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+  return `rgba(${r}, ${g}, ${b}, ${Math.min(100, Math.max(0, opacity ?? 100)) / 100})`;
+};
+
+function BoxHook({ hook, accent, opacity }) {
   return (
     <div className="absolute inset-x-[5%] top-1/2 -translate-y-1/2 text-center">
       <span
         className="inline rounded-[1cqw] px-[2.5cqw] py-[1cqw] text-[5cqw] font-extrabold italic leading-[1.5] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
-        style={{ background: accent, color: textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
+        style={{ background: withAlpha(accent, opacity), color: textOn(accent), fontFamily: "'Be Vietnam Pro', sans-serif" }}
       >
         {hook.replaceAll('*', '')}
       </span>
@@ -39,7 +47,7 @@ function BoxHook({ hook, accent }) {
   );
 }
 
-export default function CoverPreview({ layout, label, subtitle, accent, hook, images = [], background, count = 5, className = '' }) {
+export default function CoverPreview({ layout, label, subtitle, accent, opacity = 100, hook, images = [], background, count = 5, className = '' }) {
   const text = (hook || '').trim() || SAMPLE_HOOK;
   const n = images.length || count;
 
@@ -59,7 +67,7 @@ export default function CoverPreview({ layout, label, subtitle, accent, hook, im
               ))}
             </div>
           )}
-          <BoxHook hook={text} accent={accent} />
+          <BoxHook hook={text} accent={accent} opacity={opacity} />
         </>
       ) : (
         <>
@@ -84,7 +92,7 @@ export default function CoverPreview({ layout, label, subtitle, accent, hook, im
               </div>
             </>
           ) : (
-            <BoxHook hook={text} accent={accent} />
+            <BoxHook hook={text} accent={accent} opacity={opacity} />
           )}
         </>
       )}
