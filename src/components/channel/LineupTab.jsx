@@ -38,9 +38,10 @@ function LineupRows({ items, editing, onChange, samples, groups }) {
   return (
     <div className="space-y-3">
       {!items.length && !editing && <p className="text-xs text-on-surface-variant">Tuyến chưa có dạng nội dung nào đang bật.</p>}
-      <div className={`grid items-start gap-4 ${rowGroups.length > 3 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
+      {/* grid-cols-1 (minmax(0, 1fr)): trên mobile cột không giãn theo tên bài dài, ô % không bị đẩy ra ngoài màn hình */}
+      <div className={`grid grid-cols-1 items-start gap-4 ${rowGroups.length > 3 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'}`}>
         {rowGroups.map((g) => (
-          <div key={g.key} className="space-y-2 rounded-xl bg-surface-container-low/60 p-3">
+          <div key={g.key} className="min-w-0 space-y-2 rounded-xl bg-surface-container-low/60 p-3">
             <div className="flex items-center gap-2 border-b border-outline-variant/30 pb-1">
               <h3 className="flex-1 text-xs font-bold uppercase tracking-wide text-on-surface-variant">{g.label}</h3>
               <span className="text-xs font-bold tabular-nums text-on-surface">{g.percent}%</span>
@@ -62,15 +63,15 @@ function LineupRows({ items, editing, onChange, samples, groups }) {
                       value={item.percent}
                       onChange={(e) => onChange(items.map((x, j) => (j === idx ? { ...x, percent: e.target.value.replace(/\D/g, '').slice(0, 3) } : x)))}
                       aria-label={`Tỉ lệ ${item.name}`}
-                      className="w-16 rounded-lg border-outline-variant/40 bg-surface-container-low text-right text-sm"
+                      className="w-16 shrink-0 rounded-lg border-outline-variant/40 bg-surface-container-low text-right text-sm"
                     />
                     <button type="button" aria-label={`Bỏ ${item.name}`} onClick={() => onChange(items.filter((_, j) => j !== idx))}
-                      className="flex size-8 items-center justify-center rounded-lg text-error hover:bg-error-container/40">
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-error hover:bg-error-container/40">
                       <Icon name="close" className="text-lg" />
                     </button>
                   </>
                 ) : (
-                  <span className="w-12 text-right text-sm font-bold tabular-nums text-on-surface">{item.percent}%</span>
+                  <span className="w-12 shrink-0 text-right text-sm font-bold tabular-nums text-on-surface">{item.percent}%</span>
                 )}
               </div>
             ))}
@@ -85,7 +86,7 @@ function LineupRows({ items, editing, onChange, samples, groups }) {
               const s = samples.find((x) => x.key === e.target.value);
               if (s) onChange([...items, { sample_key: s.key, name: s.name, percent: '10', reason: null }]);
             }}
-            className="flex-1 rounded-lg border-outline-variant/40 bg-surface-container-low text-sm"
+            className="min-w-0 flex-1 rounded-lg border-outline-variant/40 bg-surface-container-low text-sm"
             aria-label="Thêm bài viết mẫu"
           >
             <option value="">+ Thêm bài viết mẫu</option>
@@ -102,7 +103,7 @@ function LineupRows({ items, editing, onChange, samples, groups }) {
               ) : null;
             })}
           </select>
-          <span className={`text-xs font-semibold ${total === 100 ? 'text-emerald-700' : 'text-amber-700'}`}>Tổng {total}%</span>
+          <span className={`shrink-0 text-xs font-semibold ${total === 100 ? 'text-emerald-700' : 'text-amber-700'}`}>Tổng {total}%</span>
         </div>
       )}
     </div>
