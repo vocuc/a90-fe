@@ -1,0 +1,63 @@
+MẪU BÌA + TẠO BÀI THỦ CÔNG THEO DẠNG BÀI (người dùng chốt 2026-12-10)
+=====================================================================
+
+1. Mục tiêu
+-----------
+- Trang tạo bài thủ công (/posts/new): chọn kênh -> chọn DẠNG BÀI -> chọn MẪU BÌA -> chọn ảnh nền bìa (nếu mẫu cần) ->
+  chọn ảnh các slide -> điền hook (+ chữ từng ảnh nếu dạng bài có) + caption -> content-worker dựng ảnh hoàn chỉnh.
+- Kiểu bìa tách khỏi dạng bài thành MẪU BÌA: dạng bài quyết định các slide sau, mẫu bìa quyết định slide đầu.
+- Mẫu bìa dùng chung cho cả bài thủ công và bài lập kế hoạch (/lap-ke-hoach).
+
+2. Dạng bài cho bài thủ công
+----------------------------
+Chỉ dạng dùng ẢNH CÓ SẴN của kênh (lịch sử tạo ảnh đúng kênh, note/bai-dang-theo-kenh.txt):
+- "Ảnh thường" (anh_thuong, không phải bài viết mẫu: social_posts.sample_key = null): bìa + các ảnh đã chọn, ảnh không chữ
+  hoặc có chữ riêng từng ảnh (không bắt buộc).
+- "Top N" (top_n): mỗi ảnh 1 mẫu, chữ từng ảnh "#k ..." (A51 điền sẵn "#k ", chủ shop viết tiếp, không bắt buộc).
+Dạng ảnh lô (Outfit, Outfit - theo sản phẩm, Chọn giày theo Gu, Unbox) và video KHÔNG có ở bài thủ công.
+Số ảnh slide theo bài viết mẫu (top_n 7-9 ... theo PostSamples slides; Ảnh thường 1 - MAX_IMAGES - 1 vì bìa chiếm 1 slide).
+Kiểu chữ trên từng ảnh: CỐ ĐỊNH theo content-worker (cw/kieu_chu.py), không dùng template chữ.
+
+3. Mẫu bìa (bảng cover_templates, theo SHOP, dùng chung mọi kênh)
+------------------------------------------------------------------
+Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#RRGGBB), sample_keys (json), timestamps.
+- layout = BỐ CỤC, code nằm ở content-worker (FlowKit content-worker/dang/bia.py). Chủ shop chọn bố cục rồi điền các ô của bố cục đó:
+    ghep_4        Ghép 4 ảnh đầu (2x2) + hook ở giữa trong khung (kiểu TikTok). KHÔNG cần ảnh nền.
+                  Ô: accent = màu khung (chữ tự đen / trắng theo độ sáng khung).
+    tap_chi       Tạp chí (mẫu OOTD "05 · Tạp chí"): ảnh nền + lớp tối phía trên + nhãn nhỏ + hook chữ có chân to, căn
+                  trái + dòng phụ. CẦN ảnh nền.
+                  Ô: label (nhãn, vd "TOP TUẦN NÀY"), subtitle (dòng phụ, {n} = số slide sau bìa, vd
+                  "{n} mẫu • kéo sang xem →"), accent = màu nhãn + cụm *...* trong hook.
+    hook_anh_dau  Hook in giữa ảnh nền trong khung (kiểu TikTok). CẦN ảnh nền.
+                  Ô: accent = màu khung.
+- sample_keys: dạng bài được dùng mẫu: anh_thuong, top_n, one_shoe_many_looks, shoe_by_style. Rỗng = chưa dùng được.
+- Font cố định (worker). Chủ shop chọn màu (accent).
+- Xem trước trên A51 bằng HTML/CSS (gần giống, không khớp từng px).
+- Sửa / xoá mẫu: bài đã tạo giữ nguyên (bài lưu bản chụp).
+
+4. Bài đăng
+-----------
+- social_posts.cover (json, bản chụp lúc tạo):
+    { template_id, name, layout, label, subtitle, accent, background: { generation_id, output_id } | null }
+  Ảnh nền bìa là 1 ảnh RIÊNG (không nằm trong các slide), phải của kênh của bài.
+- Bài thủ công BẮT BUỘC có mẫu bìa (hook in lên bìa). Mẫu phải gắn dạng bài đã chọn.
+- POST /social/posts/from-images thêm: sample_key (null | top_n), hook (bắt buộc, <= 200), images[].text (<= 150),
+  cover: { template_id, generation_id?, output_id? }.
+- Có mẫu bìa: content-worker luôn gửi lại SỐ SLIDE + 1 ảnh (bìa ở đầu). Bài cũ không có mẫu bìa: như trước
+  (top_n ghép 4 ảnh ngẫu nhiên 3 kiểu, one_shoe / shoe_by_style tạp chí cứng).
+- Thứ tự: tạo bài -> content-worker dựng -> (bật AI viết nội dung thì) AI viết -> "Chờ gửi". Bài chưa chọn nền tảng
+  dựng xong thì sang "Chờ gửi" (trước đây syncStatus() không đổi trạng thái bài chưa có nền tảng).
+- Trang bài (/posts/:id) hiện ảnh đã dựng (overlay_url), ảnh bìa worker thêm nằm đầu.
+
+5. Việc gửi content-worker
+--------------------------
+request.cover = { layout, label, subtitle, accent, background: link ảnh nền | null } | null.
+Bài lô "Outfit - theo sản phẩm" / "Chọn giày theo Gu" có mẫu bìa: background vẫn do A51 chọn như cũ (ảnh lịch sử tạo
+ảnh của sản phẩm đầu), chữ / màu / bố cục theo mẫu.
+
+6. Lập kế hoạch (/lap-ke-hoach)
+-------------------------------
+- Job lập kế hoạch nhận danh sách mẫu bìa của shop (id, name, layout, label, subtitle, sample_keys).
+- Mỗi bài top_n / one_shoe_many_looks / shoe_by_style: Claude TỰ CHỌN mẫu bìa hợp hook (cover_template_id). Bài top_n
+  dùng mẫu cần ảnh nền thì gửi thêm cover_image (ref 1 ảnh của kênh, khác các ảnh slide).
+- Không có mẫu nào gắn dạng bài đó: bài không có mẫu bìa (như cũ).

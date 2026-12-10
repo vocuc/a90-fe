@@ -1,0 +1,260 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import useSeo from '../hooks/useSeo';
+import BackButton from '../components/common/BackButton';
+import Dialog from '../components/common/Dialog';
+import Icon from '../components/common/Icon';
+import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
+import { SelectField, TextField } from '../components/common/Form';
+import { useConfirm } from '../components/common/ConfirmDialog';
+import { useCreatorProfile } from '../hooks/creatorQueries';
+import CoverPreview from '../components/cover/CoverPreview';
+import {
+  COVER_KEYS,
+  createCoverTemplate,
+  deleteCoverTemplate,
+  getCoverTemplates,
+  updateCoverTemplate,
+} from '../api/coverTemplates';
+
+const NAME_MAX = 60;
+const LABEL_MAX = 30;
+const SUBTITLE_MAX = 60;
+
+/** Thêm (template = null) / sửa mẫu bìa: bố cục + ô chữ của bố cục + màu nhấn + dạng bài được dùng, xem trước bên cạnh. */
+function TemplateDialog({ template, layouts, samples, onClose }) {
+  const queryClient = useQueryClient();
+  const firstLayout = Object.keys(layouts)[0];
+  const [v, setV] = useState(() => ({
+    name: template?.name ?? '',
+    layout: template?.layout ?? firstLayout,
+    label: template?.label ?? '',
+    subtitle: template?.subtitle ?? '',
+    accent: template?.accent ?? layouts[firstLayout].default_accent,
+    sample_keys: template?.sample_keys ?? Object.keys(samples),
+  }));
+  const set = (patch) => setV((cur) => ({ ...cur, ...patch }));
+  const layout = layouts[v.layout];
+  const has = (field) => layout.fields.includes(field);
+  const mutation = useMutation({
+    mutationFn: () => (template ? updateCoverTemplate(template.id, v) : createCoverTemplate(v)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: COVER_KEYS.all });
+      onClose();
+    },
+  });
+  const errors = mutation.error?.errors ?? {};
+  const toggleSample = (key) =>
+    set({ sample_keys: v.sample_keys.includes(key) ? v.sample_keys.filter((k) => k !== key) : [...v.sample_keys, key] });
+
+  return (
+    <Dialog
+      wide
+      title={template ? 'Sửa mẫu bìa' : 'Thêm mẫu bìa'}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" onClick={onClose} className="flex h-11 items-center rounded-xl px-4 text-sm font-bold text-on-surface-variant hover:bg-surface-container">
+            Huỷ
+          </button>
+          <button
+            type="button"
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending || !v.name.trim()}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary-container text-sm font-bold text-on-primary hover:bg-primary disabled:opacity-50"
+          >
+            <Icon name={mutation.isPending ? 'progress_activity' : 'save'} className={`text-lg ${mutation.isPending ? 'animate-spin' : ''}`} />
+            {template ? 'Lưu mẫu' : 'Thêm mẫu'}
+          </button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
+        <div className="space-y-3">
+          <TextField label="Tên mẫu" value={v.name} maxLength={NAME_MAX} onChange={(e) => set({ name: e.target.value })} error={errors.name} />
+          <SelectField
+            label="Bố cục"
+            value={v.layout}
+            onChange={(e) => set({ layout: e.target.value, accent: layouts[e.target.value].default_accent })}
+            hint={layout.description}
+            error={errors.layout}
+          >
+            {Object.entries(layouts).map(([key, l]) => (
+              <option key={key} value={key}>
+                {l.name}
+                {l.background ? ' (cần ảnh nền)' : ''}
+              </option>
+            ))}
+          </SelectField>
+          {has('label') && (
+            <TextField
+              label="Nhãn nhỏ phía trên"
+              value={v.label}
+              maxLength={LABEL_MAX}
+              placeholder="VD: TOP TUẦN NÀY"
+              onChange={(e) => set({ label: e.target.value })}
+              error={errors.label}
+            />
+          )}
+          {has('subtitle') && (
+            <TextField
+              label="Dòng phụ dưới hook"
+              value={v.subtitle}
+              maxLength={SUBTITLE_MAX}
+              placeholder="VD: {n} mẫu • kéo sang xem →"
+              hint="{n} = số ảnh sau bìa. Để trống = không có dòng phụ."
+              onChange={(e) => set({ subtitle: e.target.value })}
+              error={errors.subtitle}
+            />
+          )}
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-on-surface">Màu nhấn</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={v.accent}
+                onChange={(e) => set({ accent: e.target.value.toUpperCase() })}
+                className="h-10 w-14 cursor-pointer rounded-lg border border-outline-variant/40 bg-transparent"
+                aria-label="Màu nhấn"
+              />
+              <span className="text-xs text-on-surface-variant">{layout.accent}</span>
+            </div>
+            {errors.accent && <p className="mt-1 text-xs text-error">{errors.accent}</p>}
+          </div>
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-on-surface">Dùng cho dạng bài</p>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(samples).map(([key, name]) => {
+                const on = v.sample_keys.includes(key);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => toggleSample(key)}
+                    aria-pressed={on}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                      on ? 'border-primary bg-primary-container/15 text-primary' : 'border-outline-variant/50 text-on-surface-variant'
+                    }`}
+                  >
+                    {on && <Icon name="check" className="mr-1 align-[-2px] text-sm" />}
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-[11px] text-on-surface-variant">Không chọn dạng nào thì mẫu chưa dùng được ở đâu.</p>
+          </div>
+          {mutation.error && !Object.keys(errors).length && <p className="text-xs text-error">{mutation.error.message}</p>}
+        </div>
+        <div>
+          <p className="mb-1.5 text-xs font-semibold text-on-surface">Xem trước</p>
+          <CoverPreview layout={v.layout} label={v.label} subtitle={v.subtitle} accent={v.accent} />
+          <p className="mt-1 text-[11px] text-on-surface-variant">Gần giống ảnh worker vẽ, không khớp từng điểm ảnh.</p>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * /seller/cover-templates (Công cụ > Mẫu bìa): mẫu bìa của shop, dùng chung mọi kênh (note/mau-bia.txt). Bài tạo tay và
+ * bài lập kế hoạch chọn mẫu theo dạng bài; content-worker vẽ bìa theo mẫu. Sửa / xoá mẫu: bài đã tạo giữ nguyên.
+ */
+export default function CoverTemplatesPage() {
+  useSeo({ title: 'Mẫu bìa', noindex: true });
+  const { hasProfile, meLoaded } = useCreatorProfile();
+  const queryClient = useQueryClient();
+  const { confirm, alert } = useConfirm();
+  // null | { template } (sửa) | { template: null } (thêm)
+  const [editing, setEditing] = useState(null);
+  const { data, error, refetch } = useQuery({ queryKey: COVER_KEYS.all, queryFn: getCoverTemplates, enabled: !!hasProfile });
+  const remove = useMutation({
+    mutationFn: (t) => deleteCoverTemplate(t.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: COVER_KEYS.all }),
+    onError: (err) => alert(err?.message || 'Không xoá được mẫu, vui lòng thử lại.'),
+  });
+
+  let body;
+  if (!meLoaded) body = <Skeleton className="h-40 w-full" />;
+  else if (!hasProfile) {
+    body = (
+      <EmptyState icon="storefront" message="Bạn cần tạo cửa hàng trước khi quản lý mẫu bìa.">
+        <Link to="/seller/settings" className="text-sm font-bold text-primary hover:underline">
+          Tạo cửa hàng
+        </Link>
+      </EmptyState>
+    );
+  } else if (error) body = <ErrorState error={error} onRetry={refetch} />;
+  else if (!data) body = <Skeleton className="h-40 w-full" />;
+  else if (!data.templates.length) {
+    body = (
+      <EmptyState icon="photo_frame" message="Chưa có mẫu bìa nào. Thêm mẫu để tạo bài có bìa (hook in lên ảnh đầu).">
+        <button type="button" onClick={() => setEditing({ template: null })} className="text-sm font-bold text-primary hover:underline">
+          Thêm mẫu bìa
+        </button>
+      </EmptyState>
+    );
+  } else {
+    body = (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {data.templates.map((t) => (
+          <div key={t.id} className="rounded-2xl border border-surface-container p-2">
+            <CoverPreview layout={t.layout} label={t.label} subtitle={t.subtitle} accent={t.accent} />
+            <p className="mt-2 truncate text-sm font-bold text-on-surface">{t.name}</p>
+            <p className="truncate text-[11px] text-on-surface-variant">
+              {t.layout_name} ·{' '}
+              {t.sample_keys.length ? t.sample_keys.map((k) => data.samples[k] ?? k).join(', ') : 'Chưa gắn dạng bài'}
+            </p>
+            <div className="mt-1 flex gap-1">
+              <button
+                type="button"
+                onClick={() => setEditing({ template: t })}
+                className="flex h-9 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-bold text-primary hover:bg-surface-container"
+              >
+                <Icon name="edit" className="text-base" />
+                Sửa
+              </button>
+              <button
+                type="button"
+                aria-label={`Xoá mẫu ${t.name}`}
+                onClick={async () => {
+                  if (await confirm(`Xoá mẫu "${t.name}"? Bài đã tạo vẫn giữ bìa cũ.`, { confirmLabel: 'Xoá', danger: true })) remove.mutate(t);
+                }}
+                className="flex size-9 items-center justify-center rounded-lg text-error hover:bg-error-container/40"
+              >
+                <Icon name="delete" className="text-base" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
+        <BackButton fallback="/tools" label="Quay lại" />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-base font-bold text-on-surface">Mẫu bìa</h1>
+          <p className="truncate text-[11px] text-on-surface-variant">Dùng chung cho mọi kênh của shop</p>
+        </div>
+        {data && (
+          <button
+            type="button"
+            onClick={() => setEditing({ template: null })}
+            className="flex h-9 items-center gap-1 rounded-full bg-primary-container px-3 text-xs font-bold text-on-primary hover:bg-primary"
+          >
+            <Icon name="add" className="text-base" />
+            Thêm mẫu
+          </button>
+        )}
+      </header>
+      <section className="p-4 lg:py-6">{body}</section>
+      {editing && data && (
+        <TemplateDialog template={editing.template} layouts={data.layouts} samples={data.samples} onClose={() => setEditing(null)} />
+      )}
+    </>
+  );
+}

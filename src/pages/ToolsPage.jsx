@@ -60,6 +60,8 @@ export default function ToolsPage() {
     { to: '/seller/channel', icon: 'smart_display', title: 'Quản lý kênh TikTok', description: 'Lịch đăng, kế hoạch nội dung, chân dung khách hàng và cài đặt AI viết nội dung', locked: noShop },
     // Chủ đề dùng chung mọi kênh (2026-12-04; note/xay-kenh-tiktok/chu-de-va-tag-san-pham.txt mục 4)
     { to: '/seller/topics', icon: 'tag', title: 'Quản lý chủ đề', description: 'Chủ đề nội dung dùng chung cho mọi kênh TikTok', locked: noShop },
+    // Mẫu bìa dùng chung mọi kênh (note/mau-bia.txt)
+    { to: '/seller/cover-templates', icon: 'photo_frame', title: 'Mẫu bìa', description: 'Kiểu bìa (bố cục, nhãn, màu) cho bài tạo tay và bài lập kế hoạch', locked: noShop },
   ];
 
   return (

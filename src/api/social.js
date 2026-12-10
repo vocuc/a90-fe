@@ -199,6 +199,26 @@ export const createPostFromImages = (channelId, images, idempotencyKey, batchId 
     })
     .then(({ data }) => mapPost(data));
 
+/**
+ * Bài tạo tay theo DẠNG BÀI + MẪU BÌA (note/mau-bia.txt): content-worker dựng bìa + chữ từng ảnh, bài "Đang chuẩn bị"
+ * tới khi dựng xong. sampleKey null = "Ảnh thường". images: [{ generationId, outputId, text }].
+ * cover: { templateId, generationId?, outputId? } (ảnh nền riêng nếu mẫu cần).
+ */
+export const createBuiltPost = (channelId, { sampleKey, hook, images, cover, title, content }, idempotencyKey, aiContent = false) =>
+  client
+    .post('/social/posts/from-images', {
+      channel_id: channelId,
+      sample_key: sampleKey,
+      hook,
+      images: images.map((i) => ({ generation_id: i.generationId, output_id: i.outputId, text: i.text || null })),
+      cover: { template_id: cover.templateId, generation_id: cover.generationId ?? null, output_id: cover.outputId ?? null },
+      title: title || null,
+      content: content || null,
+      idempotency_key: idempotencyKey,
+      ai_content: aiContent,
+    })
+    .then(({ data }) => mapPost(data));
+
 // AI đọc ảnh rồi viết: không dùng timeout 15s mặc định
 const AI_TIMEOUT = 90_000;
 

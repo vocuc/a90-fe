@@ -93,6 +93,8 @@ export function ChannelPostHeader({ channel }) {
             {data.channel.name}
           </Link>
           {data.sample_name && <span>· {data.sample_name}</span>}
+          {/* Mẫu bìa (bản chụp lúc tạo, note/mau-bia.txt) */}
+          {data.cover && <span>· Bìa: {data.cover.name}</span>}
           <TopicBadge name={data.topic} />
           {waiting && <span className="rounded bg-sky-50 px-1.5 py-0.5 font-semibold text-sky-700">Chờ AI làm lại</span>}
           {rewriting && <span className="rounded bg-sky-50 px-1.5 py-0.5 font-semibold text-sky-700">Chờ AI viết lại nội dung</span>}
