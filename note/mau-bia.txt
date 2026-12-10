@@ -38,11 +38,15 @@ Cột: user_id, name (<= 60), layout, label (<= 30), subtitle (<= 60), accent (#
 4. Bài đăng
 -----------
 - social_posts.cover (json, bản chụp lúc tạo):
-    { template_id, name, layout, label, subtitle, accent, background: { generation_id, output_id } | null }
-  Ảnh nền bìa là 1 ảnh RIÊNG (không nằm trong các slide), phải của kênh của bài.
+    { template_id, name, layout, label, subtitle, accent, background: { generation_id, output_id } | { path } | null }
+  Ảnh nền bìa là 1 ảnh RIÊNG (không nằm trong các slide): ảnh lịch sử tạo ảnh của kênh của bài, HOẶC ảnh tải từ máy.
+- Tải ảnh nền từ máy (2026-12-10): POST /social/cover-backgrounds (multipart image: jpg/png/webp <= 10 MB) -> 201
+  { data: { upload_path, url } }. Lưu ở cover-uploads/{user_id}/ (đã tối ưu, cạnh dài <= 2000). from-images gửi
+  cover.upload_path thay cho generation_id/output_id; A51 chỉ nhận đường dẫn trong thư mục của chính shop + file còn trên
+  disk. Ảnh tải lên mà không tạo bài thì nằm lại (chưa dọn). /lap-ke-hoach không dùng ảnh tải lên.
 - Bài thủ công BẮT BUỘC có mẫu bìa (hook in lên bìa). Mẫu phải gắn dạng bài đã chọn.
 - POST /social/posts/from-images thêm: sample_key (null | top_n), hook (bắt buộc, <= 200), images[].text (<= 150),
-  cover: { template_id, generation_id?, output_id? }.
+  cover: { template_id, generation_id?, output_id?, upload_path? }.
 - Có mẫu bìa: content-worker luôn gửi lại SỐ SLIDE + 1 ảnh (bìa ở đầu). Bài cũ không có mẫu bìa: như trước
   (top_n ghép 4 ảnh ngẫu nhiên 3 kiểu, one_shoe / shoe_by_style tạp chí cứng).
 - Thứ tự: tạo bài -> content-worker dựng -> (bật AI viết nội dung thì) AI viết -> "Chờ gửi". Bài chưa chọn nền tảng

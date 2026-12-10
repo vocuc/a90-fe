@@ -204,6 +204,13 @@ export const createPostFromImages = (channelId, images, idempotencyKey, batchId 
  * tới khi dựng xong. sampleKey null = "Ảnh thường". images: [{ generationId, outputId, text }].
  * cover: { templateId, generationId?, outputId? } (ảnh nền riêng nếu mẫu cần).
  */
+/** Ảnh nền bìa tải từ máy (note/mau-bia.txt): POST /social/cover-backgrounds (multipart image) -> { upload_path, url }. */
+export const uploadCoverBackground = (file) => {
+  const form = new FormData();
+  form.append('image', file);
+  return client.post('/social/cover-backgrounds', form, { timeout: 60_000 }).then(({ data }) => data.data);
+};
+
 export const createBuiltPost = (channelId, { sampleKey, hook, images, cover, title, content }, idempotencyKey, aiContent = false) =>
   client
     .post('/social/posts/from-images', {
@@ -211,7 +218,12 @@ export const createBuiltPost = (channelId, { sampleKey, hook, images, cover, tit
       sample_key: sampleKey,
       hook,
       images: images.map((i) => ({ generation_id: i.generationId, output_id: i.outputId, text: i.text || null })),
-      cover: { template_id: cover.templateId, generation_id: cover.generationId ?? null, output_id: cover.outputId ?? null },
+      cover: {
+        template_id: cover.templateId,
+        generation_id: cover.generationId ?? null,
+        output_id: cover.outputId ?? null,
+        upload_path: cover.uploadPath ?? null,
+      },
       title: title || null,
       content: content || null,
       idempotency_key: idempotencyKey,

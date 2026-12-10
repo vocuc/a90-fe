@@ -12,7 +12,7 @@ import A51ImagePicker from '../components/social/A51ImagePicker';
 import AiContentSwitch, { useAiContentToggle } from '../components/social/AiContentSwitch';
 import { PostChannelSelect } from '../components/social/VideoPostDialogs';
 import CoverPreview from '../components/cover/CoverPreview';
-import { PHOTO_DESCRIPTION_MAX, PHOTO_TITLE_MAX, createBuiltPost } from '../api/social';
+import { PHOTO_DESCRIPTION_MAX, PHOTO_TITLE_MAX, createBuiltPost, uploadCoverBackground } from '../api/social';
 import { COVER_KEYS, PLAIN_POST_TYPE, getCoverTemplates } from '../api/coverTemplates';
 
 const HOOK_MAX = 200;
@@ -64,7 +64,10 @@ export default function SocialNewPage() {
   const [channelId, setChannelId] = useState('');
   const [typeKey, setTypeKey] = useState(PLAIN_POST_TYPE);
   const [templateId, setTemplateId] = useState(null);
+  // [] | [ảnh lịch sử tạo ảnh { key, generationId, outputId, ... }] | [ảnh tải từ máy { key, uploadPath, url }]
   const [background, setBackground] = useState([]);
+  const [bgUploading, setBgUploading] = useState(false);
+  const [bgError, setBgError] = useState(null);
   const [selected, setSelected] = useState([]);
   const [hook, setHook] = useState('');
   // key ảnh -> chữ; chưa sửa thì dùng chữ điền sẵn của dạng bài
@@ -94,6 +97,21 @@ export default function SocialNewPage() {
     setTexts({});
   };
 
+  const uploaded = background[0]?.uploadPath ? background[0] : null;
+  const uploadBackground = async (file) => {
+    if (!file) return;
+    setBgUploading(true);
+    setBgError(null);
+    try {
+      const res = await uploadCoverBackground(file);
+      setBackground([{ key: `upload:${res.upload_path}`, uploadPath: res.upload_path, url: res.url }]);
+    } catch (err) {
+      setBgError(err?.errors?.image?.[0] ?? err?.errors?.image ?? err?.message ?? 'Không tải được ảnh, thử lại.');
+    } finally {
+      setBgUploading(false);
+    }
+  };
+
   const count = selected.length;
   const countOk = type && count >= type.min && count <= type.max;
   const ready = channelId && type && template && countOk && hook.trim() && (!needsBackground || background.length === 1);
@@ -113,7 +131,10 @@ export default function SocialNewPage() {
             // Chỉ còn chữ điền sẵn ("#1") = không chữ
             return { ...img, text: text && text !== prefixFor(type, i + 1).trim() ? text : null };
           }),
-          cover: { templateId: template.id, ...(needsBackground ? { generationId: background[0].generationId, outputId: background[0].outputId } : {}) },
+          cover: {
+            templateId: template.id,
+            ...(!needsBackground ? {} : uploaded ? { uploadPath: uploaded.uploadPath } : { generationId: background[0].generationId, outputId: background[0].outputId }),
+          },
           title: ai.on ? '' : title.trim(),
           content: ai.on ? '' : content.trim(),
         },
@@ -180,9 +201,37 @@ export default function SocialNewPage() {
           </Step>
 
           {needsBackground && (
-            <Step n={4} title="Ảnh nền bìa" hint="1 ảnh riêng của kênh, không trùng ảnh trong bài.">
-              <A51ImagePicker channelId={channelId} selected={background} onChange={setBackground} max={1} exclude={selected.map((s) => s.key)} />
+            <Step n={4} title="Ảnh nền bìa" hint="1 ảnh riêng: chọn ảnh của kênh (không trùng ảnh trong bài) hoặc tải ảnh từ máy.">
+              {uploaded ? (
+                <div className="flex items-end gap-3">
+                  <img src={uploaded.url} alt="Ảnh nền bìa" className="h-40 w-28 rounded-lg object-cover" />
+                  <button type="button" onClick={() => setBackground([])} className="inline-flex items-center gap-1 text-xs font-semibold text-error">
+                    <Icon name="close" className="text-base" />
+                    Bỏ ảnh tải lên
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-outline-variant px-3 py-1.5 text-xs font-semibold text-primary">
+                    <Icon name={bgUploading ? 'progress_activity' : 'upload'} className={`text-base ${bgUploading ? 'animate-spin' : ''}`} />
+                    {bgUploading ? 'Đang tải ảnh...' : 'Tải ảnh từ máy'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={bgUploading}
+                      onChange={(e) => {
+                        uploadBackground(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  <A51ImagePicker channelId={channelId} selected={background} onChange={setBackground} max={1} exclude={selected.map((s) => s.key)} />
+                </>
+              )}
+              {bgError && <p className="text-xs text-error">{bgError}</p>}
               {fieldErrors['cover.output_id'] && <p className="text-xs text-error">{fieldErrors['cover.output_id']}</p>}
+              {fieldErrors['cover.upload_path'] && <p className="text-xs text-error">{fieldErrors['cover.upload_path']}</p>}
             </Step>
           )}
 
