@@ -112,8 +112,15 @@ outfit_tags = hashtag TỪNG ảnh theo thứ tự, outfit_labels = nhãn từng
 WorkerJobController: lô one_shoe gửi batch.look_tag / look_label, text rỗng (worker phối đồ không in chữ).
 ContentJobService: images[k].label; không gửi product_images / code. CoverTemplate::PLAN_REQUIRED_SAMPLES thêm key.
 Test: ChannelPlanTest::test_one_shoe_many_styles_uses_one_product_and_look_tags.
-Worker phối đồ (tao-anh/phoi-do/v2/outfits.py): MODE_ONE_SHOE, pick_one_shoe (bắt buộc hashtag nhãn; xếp đúng loại giày >
-cùng nhóm > khác nhóm, mùa, lâu chưa dùng; bỏ outfit đã vẽ cho chính sản phẩm: _outfit-used.json ghi thêm product_id).
+Worker phối đồ (tao-anh/phoi-do/v2/outfits.py): MODE_ONE_SHOE, pick_one_shoe (bắt buộc hashtag nhãn; SỬA 2026-12-11:
+xếp theo ĐIỂM MÓN theo luật phối OOTD giày x nhãn (styling_rules.context) > mùa > lâu chưa dùng, tag giày outfit gốc
+không tính; bỏ outfit đã vẽ cho chính sản phẩm: _outfit-used.json ghi thêm product_id).
 Content-worker: dang/one_shoe_many_styles.py. Skill /lap-ke-hoach: mục "Riêng one_shoe_many_styles" (chống lặp do
 skill làm: xoay trục, bộ hashtag không lặp 30 ngày, sản phẩm không lặp 14 ngày).
 Frontend: không sửa (tab Kế hoạch đã hiện hashtag + nhãn của lô).
+
+2026-12-11 (người dùng chốt: kênh hướng dẫn phối đồ theo từng đôi, mỗi đôi dùng mọi dịp / gu, chỉ đổi cách phối):
+- Nhãn KHÔNG bị loại vì "giày không hợp dịp"; /lap-ke-hoach chỉ bỏ nhãn không đủ outfit phối được (kehoach.py ootd-nhan).
+- Caption liệt kê cách phối: content job xong -> A51 ContentJobService::addStylingCaption (App\Support\StylingCaption) chèn
+  khối "Cách phối:" (mỗi ảnh 1 dòng "01 <nhãn>: <tên outfit bỏ phần giày gốc>") vào chỗ {CACH_PHOI} của nội dung, không có
+  thì trước đoạn cuối; dựng lại thì thay khối cũ.
