@@ -23,7 +23,7 @@ QUY TẮC CHUNG (mọi loại)
 CHỈ BÀI ĐÃ LÀM XONG MỚI BẬT (người dùng chốt 2026-11-21)
 ----------------------------------------
 - PostSamples::READY (D:\OSPanel\home\a90.local\app\Support\PostSamples.php) = danh sách bài bật, hiện: top_n, lookbook,
-  one_shoe_many_looks, shoe_by_style, unboxing, video_type_01. Làm xong bài nào thì thêm key vào READY + đổi trạng thái trong mục lục thành "ĐÃ LÀM".
+  one_shoe_many_looks, shoe_by_style, one_shoe_many_styles, unboxing, video_type_01. Làm xong bài nào thì thêm key vào READY + đổi trạng thái trong mục lục thành "ĐÃ LÀM".
 - Bài chưa bật: không thêm được vào tuyến (SAMPLE_NOT_READY), không lập kế hoạch được, không gắn template chữ được;
   tuyến cũ có bài chưa bật thì bài đó bị bỏ qua; tuyến không còn bài bật nào = kênh thiếu tuyến.
 - Frontend: tab Bài viết mẫu hiện "Chưa làm xong", tab Tuyến nội dung chỉ thêm được bài bật.
@@ -40,6 +40,7 @@ Phối đồ (outfit):
   outfit_by_day          Outfit theo ngày / dịp       ĐÃ GỘP vào lookbook 2026-11-24 (chữ ngày = outfit.texts)
   one_shoe_many_looks    Outfit - theo sản phẩm       ĐÃ LÀM 2026-11-24: lô phối đồ gắn sản phẩm có tags.kieu (hashtag loại giày chung OOTD), outfit cùng loại giày, Flow vẽ đúng giày
   shoe_by_style          Chọn giày theo Gu            ĐÃ LÀM 2026-12-02: 1 gu / bài, 4-5 sản phẩm, lô mode style; mỗi sản phẩm = slide sản phẩm (tên outfit + phối cùng giày) + slide outfit
+  one_shoe_many_styles   1 đôi – nhiều cách phối      ĐÃ CODE 2026-12-11 (chưa deploy): 1 sản phẩm, 3-4 outfit, mỗi ảnh 1 nhãn theo 1 trục (gu / sự kiện / món đồ), bìa theo mẫu bìa A51
   box_to_feet            Từ hộp lên chân              LÀM ĐƯỢC NẾU CÓ ẢNH KHỚP (rất khó)
   before_after           Trước / sau                  THIẾU ẢNH 'TRƯỚC'
 Ảnh sản phẩm (product):

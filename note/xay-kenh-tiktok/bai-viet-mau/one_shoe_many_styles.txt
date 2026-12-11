@@ -1,0 +1,119 @@
+BÀI VIẾT MẪU: 1 ĐÔI – NHIỀU CÁCH PHỐI (one_shoe_many_styles)
+======================================================================
+
+Ngày: 2026-12-11 (đang thiết kế). Đặc tả việc lệnh /lap-ke-hoach và các worker phải làm cho loại bài này.
+Quy tắc chung: bai-viet-mau/README.txt. Định nghĩa trong code (khi làm): D:\OSPanel\home\a90.local\app\Support\PostSamples.php.
+TRẠNG THÁI: ĐÃ CODE 2026-12-11 (đã thêm vào PostSamples::READY; chưa commit / chưa deploy)
+
+ĐÃ CHỐT (người dùng 2026-12-11)
+- 1 bài = 1 SẢN PHẨM, phối nhiều outfit, mỗi outfit 1 nhãn khác nhau.
+- 1 dạng bài, 3 TRỤC PHỐI (người dùng chốt 2026-12-11): GU, SỰ KIỆN (kể cả theo ngày / dịp lễ), MÓN ĐỒ. Mỗi bài
+  chọn 1 trục, không trộn trong 1 bài. (Trục màu đã bàn nhưng không làm.)
+- 3-4 ảnh outfit / bài, KHÔNG tính ảnh bìa (chốt 2026-12-11, trước đó 4-6).
+- Ảnh outfit CHỈ in số thứ tự + nhãn (vd "01" / "TIỂU THƯ"), không dòng mô tả outfit; nhãn đã có thứ tự ("Mùng 1: ...") thì bỏ số.
+- CHỈ dùng khi lập kế hoạch (/lap-ke-hoach); KHÔNG tạo tay ở /posts/new.
+- KHÔNG có slide CTA cuối: lời kêu gọi (comment gu / dịp...) chỉ để ở caption.
+- Bìa theo MẪU BÌA của shop trên A51 (/seller/cover-templates), nền = ảnh trong lịch sử tạo ảnh của sản phẩm.
+- Tag sự kiện gắn THẲNG trên OOTD (đã gắn hàng loạt 2026-12-11 theo món / gu, script
+  D:\FlowKit\tao-anh\phoi-do\tools\tag-su-kien\gan_tag_su_kien.py).
+
+Khác các bài phối đồ đang có:
+- "Outfit - theo sản phẩm" (one_shoe_many_looks): NHIỀU sản phẩm, mỗi ảnh 1 đôi; ở đây CÙNG 1 đôi mọi ảnh.
+- "Chọn giày theo Gu" (shoe_by_style): 1 gu nhiều đôi; ở đây 1 đôi nhiều gu / sự kiện (đảo ngược).
+- "Outfit" (lookbook): không bảo đảm cùng 1 đôi, bìa do worker phối đồ in; ở đây bìa theo mẫu bìa, giày đúng sản phẩm.
+
+
+1. THÔNG TIN
+----------------------------------------
+Nhóm: Phối đồ   Mục tiêu: Lưu bài (save) + bình luận   Định dạng: Ảnh   Số slide: 1 bìa + 3-4 outfit = 4-5
+Nguồn ảnh: lô phối đồ outfit_mode MỚI = 'one_shoe': lô gắn 1 sản phẩm (product_id), mỗi ảnh outfit 1 NHÃN
+(label + hashtag OOTD riêng). Worker phối đồ chọn cho từng ảnh 1 outfit OOTD có hashtag của nhãn đó, Flow vẽ người
+mẫu đi ĐÚNG đôi giày (như lô theo sản phẩm hiện nay). Lô không có ảnh bìa: bìa do content-worker dựng.
+
+2. CẤU TRÚC SLIDE (content-worker dựng, file mới dang/one_shoe_many_styles.py)
+----------------------------------------
+- Bìa: theo mẫu bìa của shop gắn với bài (cover_template_id, BẮT BUỘC như top_n / one_shoe_many_looks / shoe_by_style:
+  thêm key vào CoverTemplate::PLAN_REQUIRED_SAMPLES). Nền = 1 ảnh lịch sử tạo ảnh của sản phẩm (ảnh của KÊNH,
+  generations.channel_id; ưu tiên ảnh cận giày). Hook in theo mẫu bìa (màu chữ thường / nhấn, cỡ chữ).
+- Ảnh outfit 1..N: TOÀN KHUNG (không ghép cột ảnh sản phẩm như one_shoe_many_looks, vì cùng 1 đôi sẽ lặp lại).
+  In nhãn của ảnh theo mẫu cố định, không dùng template chữ (như shoe_by_style, no_text_template).
+  Kiểu nhãn (người dùng xem mẫu 2026-12-11): KHÔNG nền, chữ trắng Be Vietnam Pro 800 + bóng mờ + viền mảnh, khối
+  chữ ở GÓC TRÊN BÊN TRÁI (cách mép trái ~6% rộng, cách mép trên ~4% cao — sát trên, người dùng chỉnh 2026-12-11), rộng tối đa 30% ảnh để không che người mẫu:
+  Dòng 1 số thứ tự "01" (~6% rộng ảnh), dòng dưới nhãn chữ HOA (~3.5% rộng ảnh), tự xuống dòng. NHÃN ĐÃ CÓ THỨ TỰ
+  ("Mùng 1:", "Thứ 2:", "Ngày 3:", "Chủ nhật:", có chữ số...) thì KHÔNG in số "01" (người dùng chốt 2026-12-11). Nhãn có ":"
+  thì ngắt sau ":" ("MÙNG 1:" / "ĐI CHÚC TẾT"). Mẫu: Downloads\mau-bai-1-doi-nhieu-gu.
+
+3. NHÃN VÀ HASHTAG OOTD
+----------------------------------------
+Mỗi nhãn = (chữ in lên ảnh, hashtag OOTD để tìm outfit). Trong 1 bài: các nhãn KHÁC NHAU, cùng 1 kiểu.
+
+THEO GU (số outfit OOTD ngày 2026-12-11):
+  Tiểu thư     tieuthu      1512      Sang chảnh   sangchanh   1997      Trẻ trung   tretrung     2200
+  Năng động    nangdong      654      Nữ tính      nutinh      2050      Sexy        sexy         1949
+  Cá tính      streetstyle  1027      Thanh lịch   thanhlich    986      Basic       basic         711
+  Vintage      vintage       429      Bánh bèo     banhbeo      425      Preppy      preppy        326
+
+THEO SỰ KIỆN (tag gắn 2026-12-11, số cần gắn):
+  Đi làm       dilam         591      Hẹn hò       henho       2019      Đi tiệc     dutiec       1058
+  Du lịch      dulich        663      Đi cafe      dicafe      1306      Đi chơi     dichoi       2447
+  Đi học       dihoc         257      Ngày Tết     tet           121
+  Biến thể theo ngày / dịp lễ: chữ in có thể là "Mùng 1: Đi chúc Tết", "Thứ 2: Đi làm"..., hashtag vẫn là tag sự kiện.
+
+THEO MÓN ĐỒ (đôi giày phối với món chính nào; nhãn ví dụ "VỚI CHÂN VÁY MINI"; số outfit ngày 2026-12-11):
+  Chân váy mini    chanvaymini   1504     Quần short       quanshort     1062     Đầm mini       dammini      1044
+  Quần ống rộng    quanongrong    699     Quần jean        quanjean       546     Chân váy xếp ly chanvayxepli 425
+  Áo khoác         aokhoac        617     Đầm body         dambody        265     Quần ống loe   quanloe       246
+  Đầm dài          damdai         199     Chân váy dài     chanvaydai     137
+  Hook ví dụ: "Đôi này mix với *gì cũng đẹp*", "1 đôi – *4 kiểu đồ* khác nhau".
+
+CHỐNG LẶP (lập kế hoạch):
+- Xoay trục: 2 bài liền nhau của dạng này không cùng trục.
+- Mỗi bài bốc ngẫu nhiên 3-4 nhãn trong bảng của trục; không lặp đúng bộ nhãn (không kể thứ tự) đã dùng trong 30 ngày.
+- 1 sản phẩm không quay lại dạng bài này trong 14 ngày.
+- Worker phối đồ bỏ outfit đã dùng cho cùng sản phẩm (đã có).
+- Shop có nhiều mẫu bìa thì xoay mẫu giữa các bài.
+
+4. LỆNH GỬI (/lap-ke-hoach)
+----------------------------------------
+sample_key one_shoe_many_styles, cover_template_id (bắt buộc), hook, title, hashtags,
+outfit.product_id = 1 sản phẩm (có tags.kieu + ảnh của kênh), outfit.mode = "gu" | "su_kien" | "mon_do",
+outfit.labels = 3-4 phần tử [{text, tag}] theo thứ tự ảnh (text <= LABEL_MAX ký tự, không emoji, không trùng;
+tag thuộc bảng mục 3 đúng kiểu), outfit.count = số nhãn + 1, outfit.tags = 0-2 hashtag phụ (mùa...).
+Không gửi images / outfit.texts / outfit.product_ids / text_template_id.
+
+Chọn sản phẩm: đôi DỄ PHỐI. Kiểu gu: sản phẩm có nhiều tag phong_cach hợp các gu chọn; kiểu sự kiện: tag dịp của
+sản phẩm khớp các sự kiện. Ưu tiên used thấp / lâu chưa dùng (kehoach.py products).
+Chọn trục: chủ đề bài là dịp / tình huống (Tết, cuối năm, đi làm...) -> sự kiện; chủ đề phong cách -> gu; chủ đề chung
+(mix đồ, đôi giày dễ phối...) -> món đồ; luôn theo luật CHỐNG LẶP mục 3.
+Hook (~45 ký tự, không nêu màu / tên đôi): "1 đôi giày *4 gu* khác nhau", "Đôi này phối được *mấy gu*?",
+"1 đôi đi *cả tuần*: làm, hẹn, tiệc, chơi", "Diện *1 đôi* suốt 3 ngày Tết". Caption kết: "Bạn hợp gu nào? Comment cho shop biết nhé"
+(gu) / "Bạn sẽ mang đi dịp nào? Comment nhé" (sự kiện).
+
+5. BACKEND KIỂM TRA
+----------------------------------------
+- 3-4 nhãn, không trùng text / tag, mọi tag cùng 1 kiểu và nằm trong bảng mục 3; count = số nhãn + 1.
+- Sản phẩm có tag kieu + ảnh tạo của kênh; có cover_template_id hợp lệ của shop.
+- Shop có worker phối đồ + content-worker. Content-worker gửi đúng 1 bìa + N ảnh outfit đã in nhãn, cùng cỡ.
+
+6. WORKER PHỐI ĐỒ (tao-anh/phoi-do, outfit_mode 'one_shoe')
+----------------------------------------
+- Ảnh k: pool = outfit OOTD có hashtag labels[k].tag, bỏ claudetao / luyentap / outfit đã dùng cho sản phẩm này /
+  đã dùng trong lô; OOTD lọc luật cấm phối với loại giày của sản phẩm (shoe=...).
+- Xếp hạng: đúng loại giày (cung_tag) > cùng nhóm giày > hợp mùa (outfit.tags / mùa hiện tại) > lâu chưa dùng.
+- Không outfit nào có tag -> lỗi OUTFIT_NOT_FOUND kèm nhãn để chủ shop biết thiếu outfit gu / sự kiện nào.
+- Flow vẽ đúng đôi giày (ảnh anh_san_pham), không chữ; nộp kèm outfit_title như shoe_by_style.
+
+7. ĐÃ CODE (2026-12-11, không cần migration)
+----------------------------------------
+A51: App\Support\OneShoeLooks (bảng 3 trục -> hashtag), PostSamples sample one_shoe_many_styles (outfit_mode one_shoe,
+looks 3-4, no_text_template, READY), ImageBatch::OUTFIT_MODE_ONE_SHOE (thuộc PRODUCT_MODES: lô không bìa),
+ChannelPlanService::validateOneShoe (lệnh gửi outfit.{product_id, axis, looks[{text, tag}], count}); lô lưu
+outfit_tags = hashtag TỪNG ảnh theo thứ tự, outfit_labels = nhãn từng ảnh; mọi ảnh outfit gắn cùng 1 sản phẩm.
+WorkerJobController: lô one_shoe gửi batch.look_tag / look_label, text rỗng (worker phối đồ không in chữ).
+ContentJobService: images[k].label; không gửi product_images / code. CoverTemplate::PLAN_REQUIRED_SAMPLES thêm key.
+Test: ChannelPlanTest::test_one_shoe_many_styles_uses_one_product_and_look_tags.
+Worker phối đồ (tao-anh/phoi-do/v2/outfits.py): MODE_ONE_SHOE, pick_one_shoe (bắt buộc hashtag nhãn; xếp đúng loại giày >
+cùng nhóm > khác nhóm, mùa, lâu chưa dùng; bỏ outfit đã vẽ cho chính sản phẩm: _outfit-used.json ghi thêm product_id).
+Content-worker: dang/one_shoe_many_styles.py. Skill /lap-ke-hoach: mục "Riêng one_shoe_many_styles" (chống lặp do
+skill làm: xoay trục, bộ hashtag không lặp 30 ngày, sản phẩm không lặp 14 ngày).
+Frontend: không sửa (tab Kế hoạch đã hiện hashtag + nhãn của lô).
