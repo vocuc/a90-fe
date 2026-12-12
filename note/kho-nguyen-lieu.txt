@@ -20,7 +20,7 @@ Backend: D:\OSPanel\home\a90.local. Worker: D:\FlowKit\tao-anh\image-worker. Fro
 - Lô đã dùng cho 1 bài thì không dùng lại. "Làm lại bài" chỉ viết lại nội dung, GIỮ lô cũ (bài chưa đăng).
 - Kho hết lô khi duyệt kỳ -> tạo lô mới và chờ vẽ như hiện tại.
 - Ảnh lô tạo tay / lô phối đồ / lô bài đang chờ được worker làm TRƯỚC ảnh lô kho.
-- Lô có ảnh lỗi KHÔNG được vào kho.
+- Lô có ảnh lỗi KHÔNG được vào kho (tạo lại xong hết ảnh lỗi thì về kho).
 
 1. DỮ LIỆU (A51)
 ----------------------------------------
@@ -32,7 +32,8 @@ Bảng image_batches thêm:
 Chuyển trạng thái:
 - Tạo lô kho -> waiting.
 - Mọi ảnh của lô completed -> ready.
-- Có ảnh failed -> failed (VĨNH VIỄN ra khỏi kho, kể cả khi chủ shop tạo lại ảnh ở /batches). Lô vẫn ở /batches như lô thường.
+- Có ảnh failed -> failed (ra khỏi kho, worker tạo bù). Lô vẫn ở /batches như lô thường.
+- Lô failed: chủ shop tạo lại / tải ảnh thay cho mọi ảnh lỗi, xong hết -> ready (về kho, có thể dư 1 lô so với K). Đang tạo lại vẫn failed (vẽ như lô thường). (2026-12-12)
 - Gắn vào bài unboxing -> used (+ stock_used_at). Bài đã gắn rồi thì thôi, không trả lô về kho kể cả khi xoá bài.
 - Chủ shop xoá lô ở /batches -> mất khỏi kho (thiếu thì worker tự tạo bù).
 
