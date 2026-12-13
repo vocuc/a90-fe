@@ -1,0 +1,135 @@
+ĐIỂM OUTFIT THEO LOẠI GIÀY TÍNH SẴN (OOTD)
+========================================
+Bàn 2026-12-12, người dùng đã chốt hướng; code 2026-12-12 (OOTD + phoi-do v2 + skill lap-ke-hoach), chưa commit / deploy.
+
+VÌ SAO
+----------------------------------------
+- Worker phối đồ (tao-anh/phoi-do/v2/outfits.py) và lệnh lập kế hoạch (kehoach.py ootd-nhan) mỗi lần đều tải TOÀN BỘ
+  outfit OOTD (~5.200, 28 trang x 200, ~65 giây) rồi tự chấm điểm món theo luật phối đồ. Tham số ?shoe= của OOTD
+  không lọc theo giày, chỉ bỏ outfit vi phạm luật cấm.
+- Lập kế hoạch kênh 1 ngày 12/12: 9 loại giày x ~65 giây = ~6 phút chỉ để tải lại cùng một danh sách (cả việc mất 7 phút,
+  trước 11/12 chỉ ~3 phút).
+- Hàm chấm điểm (rule_table) đang chép ở 2 nơi (kehoach.py + outfits.py), sửa một bên phải nhớ sửa bên kia.
+
+Ý CHÍNH
+----------------------------------------
+Điểm hợp giày của outfit được tính MỘT LẦN, lúc outfit được tạo / sửa hashtag (và khi luật phối đồ đổi), lưu trong DB
+OOTD. Worker phối đồ hỏi OOTD "đưa các outfit điểm cao nhất cho giày X, gu Y, dịp Z" -> nhận ~50 outfit đã xếp, rồi lấy
+lần lượt. Lập kế hoạch hỏi OOTD số outfit phối được theo nhãn -> 1 câu SQL gộp.
+Hàm chấm điểm chỉ còn ở OOTD (chuyển nguyên logic rule_table / item_score hiện tại, không đổi cách tính điểm).
+
+1. DỮ LIỆU (OOTD)
+----------------------------------------
+Bảng shoe_types (đồng bộ từ A51 GET /api/v1/shoe-types): tag, ten, nhom, cung_nghia (json).
+  - Lệnh `php artisan outfit-scores:sync-shoes` (A51_API_URL trong .env OOTD); chạy khi A51 thêm / sửa loại giày.
+
+Khoá giày (shoe_key): <tag> hoặc <tag>@got.
+  - "@got" = sản phẩm có gót vừa / cao (tag got của sản phẩm) mà loại giày KHÔNG thuộc nhóm giaycaogot (mule, sandal gót
+    nhọn...): nhận thêm luật "tránh" của cao gót, như worker đang làm (HEEL_GROUP). Chỉ tạo @got cho loại ngoài nhóm cao gót.
+
+Bảng outfit_shoe_scores:
+  outfit_id   FK outfits, xoá theo outfit
+  shoe_key    vd giaymule, giaymule@got
+  context     '' = điểm chung (không nhãn); hoặc 1 nhãn có luật (dilam, dutiec, henho, sexy, tieuthu...)
+  score       int, tổng trọng số món: best +2, good +1, avoid -3; luật tránh ĐÃ DUYỆT = -100 (cấm)
+  forbidden   bool, có món bị luật tránh đã duyệt chặn
+  hits        chuỗi ghi log, vd "aokhoac+2, quanjean+1"
+  UNIQUE (shoe_key, context, outfit_id); INDEX (shoe_key, context, score)
+
+  - Dòng context '' : mọi outfit x mọi shoe_key.
+  - Dòng nhãn: CHỈ ghi khi điểm theo nhãn đó KHÁC điểm chung (đỡ phình bảng); truy vấn lấy COALESCE(nhãn, chung).
+  - Nhãn có luật = các giá trị styling_rules.context (hiện 20: dilam dutiec henho dihoc tieuthu sangchanh sexy dulich
+    nangdong tet streetstyle dichoi dicafe nutinh thanhlich banhbeo tretrung vintage preppy basic).
+  - Luật dùng để chấm: như hiện tại (bỏ source ootd_stats, bỏ dimension other / pose / age, chỉ best / good / avoid),
+    thứ tự ưu tiên rule_level: giày x nhãn > nhóm x nhãn > "tránh" của giày / nhóm > nhãn (mọi giày) > đúng loại > nhóm
+    > chung; cùng mức luật user thắng luật claude.
+  - Tag giày của chính outfit KHÔNG tính (Flow vẽ lại giày), như hiện tại.
+
+Bảng outfit_score_versions: user_id, shoe_key, rules_hash, built_at (để biết điểm của 1 khoá giày đã cũ so với luật hiện
+tại; rules_hash = hash bộ luật dùng để chấm + loại giày + OutfitScorer::VERSION).
+Code: app/Support/OutfitScorer.php (chấm điểm), app/Support/ShoeTypes.php, Api/OutfitScoreApiController.php.
+
+2. LÚC NÀO TÍNH LẠI
+----------------------------------------
+- Tạo outfit / sửa hashtag (Outfit::syncHashtags: API store, API sửa hashtag, trang web tạo / sửa): tính lại NGAY outfit đó
+  cho mọi shoe_key (< 1 giây).
+- Xoá outfit: dòng điểm xoá theo FK.
+- Thêm / sửa / duyệt / xoá luật phối đồ (mọi đường: API, trang web, StylingEngine, kể cả ghi thẳng DB): không cần bắt sự
+  kiện. API ranked / summary so rules_hash của khoá giày với bộ luật hiện tại; khác -> tính lại khoá đó trước khi trả lời
+  (~1,2 giây cho ~5.200 outfit, có khoá chống 2 request cùng tính), nên không bao giờ dùng điểm cũ.
+- Lệnh `php artisan outfit-scores:rebuild [--shoe=giaymule]` tính lại toàn bộ (lần đầu sau khi deploy, hoặc khi nghi sai).
+
+3. CÁCH CHẤM: GU XẾP HẠNG, DỊP CHỈ CHẶN (người dùng chốt 2026-12-12)
+----------------------------------------
+Lý do: gu là của người mặc, không đổi theo dịp; người ta phối đồ theo gu của mình rồi chỉnh cho hợp dịp. Luật gu = thẩm
+mỹ (món nào đẹp với gu), luật dịp = chủ yếu được / không được mặc.
+Gu / dịp nhận theo bảng trục A51 App\Support\OneShoeLooks (gu: tieuthu sangchanh tretrung nangdong nutinh sexy
+streetstyle thanhlich basic vintage banhbeo preppy; dịp: dilam henho dutiec dulich dicafe dichoi dihoc tet). OOTD giữ cùng
+bảng; sửa một bên thì sửa cả bên kia.
+
+Với 1 ảnh cần outfit (shoe_key, gu?, dịp?):
+  a. Loại outfit forbidden (theo gu hoặc theo dịp hoặc chung).
+  b. Xếp theo bậc điểm GU (điểm // 3, như SCORE_BAND hiện tại), giảm dần. Không có gu -> dùng điểm DỊP; không có cả hai
+     -> điểm chung.
+  c. Outfit điểm DỊP âm (có món nên tránh ở dịp đó) xếp SAU mọi outfit khác (chỉ dùng khi hết outfit).
+  d. Cùng bậc điểm gu: điểm dịp cao hơn trước.
+  e. Sau đó worker xếp tiếp như hiện tại: outfit đã dùng trong 14 ngày (RECENT_DAYS) xếp sau, đúng mùa trước, lâu chưa
+     dùng trước, cùng hạng ngẫu nhiên.
+
+Theo dạng bài:
+  - "1 đôi – nhiều cách phối" (one_shoe_many_styles): mỗi ảnh 1 nhãn (look_tag). Nhãn là gu -> gu = nhãn; là dịp ->
+    dịp = nhãn. Outfit BẮT BUỘC mang hashtag nhãn (như hiện tại).
+  - "Chọn giày theo Gu" (shoe_by_style): gu = hashtag đầu outfit_tags; dịp = hashtag dịp đầu tiên trong outfit_tags (nếu
+    có). Outfit mang hashtag gu vẫn được ưu tiên trước (như hiện tại), trong đó xếp theo a–e.
+  - "Outfit – theo sản phẩm" (one_shoe_many_looks): gu = hashtag gu đầu tiên trong outfit_tags, dịp = hashtag dịp đầu
+    tiên. Worker tự nhận gu / dịp theo bảng trục, KHÔNG phụ thuộc thứ tự. Hashtag phụ (mùa / món) vẫn dùng để ưu tiên
+    trùng chủ đề như hiện tại, sau điểm.
+  - Lookbook (không gắn sản phẩm): không chấm theo giày, KHÔNG đổi.
+
+4. API OOTD MỚI
+----------------------------------------
+GET /api/outfit-scores/ranked
+  shoe (bắt buộc), got (0/1), gu?, dip?, must_tag? (outfit phải mang hashtag này), prefer_tags? (hashtag phụ),
+  exclude? (id đã dùng trong lô / cho sản phẩm), limit (mặc định 50, tối đa 200)
+  -> [{id, title, style, items, hashtags, has_cover, score_gu, score_dip, hits}] đã xếp a–d; chỉ outfit có ảnh gốc,
+     bỏ outfit claudetao / luyentap (SKIP_TAGS hiện tại).
+
+GET /api/outfit-scores/summary
+  shoe, tags (danh sách nhãn) -> mỗi nhãn: tong (outfit mang nhãn), phoi_duoc (điểm theo nhãn >= 2, không forbidden).
+  Thay cho phần tự tính của `kehoach.py ootd-nhan` (giữ ngưỡng lech < 5, hop >= 20 ở kehoach.py).
+
+ranked trả outfit tới HẾT HẠNG (tier = cùng bộ khoá xếp) chứa outfit thứ limit, mỗi outfit có tier; worker xếp tiếp
+trong cùng tier (lâu chưa dùng, ngẫu nhiên) -> kết quả như worker tự xếp cả danh sách.
+
+Danh sách cũ GET /api/outfits giữ nguyên cho các chỗ khác (tao-outfit kiểm trùng, lookbook).
+
+5. WORKER PHỐI ĐỒ (tao-anh/phoi-do/v2)
+----------------------------------------
+- pick() (lô theo sản phẩm / theo gu) và pick_one_shoe(): gọi ranked thay vì my_outfits() + rule_table + item_score; xếp
+  tiếp bước e trên ~50 outfit nhận về. Hết outfit hợp lệ -> lỗi OUTFIT_NOT_FOUND như hiện tại.
+- Bỏ ootd_shoes / drop_negative khỏi outfits.py (OOTD làm). rule_table / item_score GIỮ cho công cụ tools/luat-phoi-do
+  (giải thích điểm 1 outfit), worker không dùng để chọn nữa; sửa cách tính thì sửa cả OutfitScorer. Ghi chú log giữ dạng "điểm món +N với <giày>
+  (hits)", thêm "gu X / dịp Y".
+- Đánh dấu outfit đã dùng (_outfit-used.json, RECENT_DAYS 14) GIỮ Ở WORKER (người dùng chốt 2026-12-12); id đã dùng trong
+  lô / cho sản phẩm gửi qua exclude.
+- Lookbook: không đổi.
+
+6. LẬP KẾ HOẠCH (skill lap-ke-hoach)
+----------------------------------------
+- `kehoach.py ootd-nhan <kieu> [trục]`: gọi summary, bỏ tải outfit + rule_table. Cả kỳ ~1 giây thay vì ~6 phút.
+- SKILL.md, dạng "Outfit – theo sản phẩm": outfit.tags xếp GU -> DỊP -> hashtag phụ (mùa / món); BẮT BUỘC có 1 gu
+  (hook chỉ nói dịp thì chọn gu hợp chân dung kênh). Kiểm `ootd-nhan` cho cả gu và dịp của bài: không được lech.
+- SKILL.md, dạng "Chọn giày theo Gu": giữ gu đứng đầu; có dịp thì đặt thứ 2.
+- Sửa câu cũ "OOTD KHÔNG có hashtag dịp (tet, henho, ditiec...)": nay có hashtag dịp trên OOTD.
+
+7. KIỂM TRA TRƯỚC KHI DÙNG
+----------------------------------------
+- Test OOTD: tính điểm khớp kết quả rule_table hiện tại trên bộ luật mẫu (giày đúng loại / nhóm / @got / nhãn / luật cấm
+  đã duyệt / user thắng claude); sửa hashtag outfit -> điểm đổi; sửa luật -> khoá giày bị đánh dấu cũ và được tính lại.
+- So trên dữ liệu thật: summary mới vs ootd-nhan cũ cho 9 loại giày kênh 1 phải ra cùng ket_luan.
+- Chạy thử worker phối đồ 1 lô theo sản phẩm + 1 lô 1 đôi nhiều cách phối, xem log điểm.
+
+NGOÀI PHẠM VI (làm sau nếu cần)
+----------------------------------------
+- Lookbook vẫn tải hết outfit (lọc theo hashtag ở worker): có thể thêm lọc "có ít nhất 1 hashtag" phía OOTD.
+- Chuyển đánh dấu outfit đã dùng lên OOTD.
