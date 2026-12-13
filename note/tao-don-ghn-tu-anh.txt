@@ -92,6 +92,10 @@ Request parse chỉ lưu ảnh + tạo đơn reading rồi trả về, người 
   BE tự đặt item_name = "Hàng hóa dịch vụ", weight = 2000, required_note = CHOXEMHANGKHONGTHU.
 - output_config.effort = "low" (việc trích xuất đơn giản, nhanh và rẻ). max_tokens = 4000 (gồm cả phần suy nghĩ).
   Ảnh lưu bản tối ưu (WebP, cạnh dài <= 2400px) và gửi chính bản đó cho AI.
+- Tra địa chỉ khó (2026-12-13): khách ghi có quận -> loại cũ, không quận -> loại mới; khớp đủ thì tự chuyển address_type
+  kể cả khi người dùng chọn loại kia (tô vàng). Không khớp đủ / AI đọc không chắc -> ClaudeShippingAddressResolver: Claude tìm web,
+  chọn id trong danh mục GHN, tô vàng để người dùng kiểm tra. Không rõ phường thì để trống, không đoán.
+  Model: ANTHROPIC_SHIPPING_ADDRESS_MODEL (mặc định claude-haiku-5-5).
 - Sau khi có ward / district / province: BE tự khớp với danh mục GHN (mục 3.2) theo address_type (so tên đã bỏ dấu,
   bỏ tiền tố tỉnh/quận/phường, Q1/P.5/TP. HCM, và tên phụ GHN trả về). Không khớp đúng 1 mục -> để trống id/code đó
   (và các cấp dưới) và thêm trường vào low_confidence_fields.
