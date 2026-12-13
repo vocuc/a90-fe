@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
 import Icon from '../components/common/Icon';
 import CoverImage from '../components/common/CoverImage';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
+import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
 import { OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
-import { ORDER_STATUS, listOrders, syncOrderStatuses } from '../api/shipping';
+import { ORDER_STATUS, isWaitingPickup, listOrders, syncOrderStatuses } from '../api/shipping';
 
 const PAGE_SIZE = 20;
 
@@ -40,6 +41,8 @@ export default function ShippingOrdersPage() {
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
   const [syncNotice, setSyncNotice] = useState(null); // { text, isError }
+  const [cancelling, setCancelling] = useState(null); // đơn đang mở hộp thoại huỷ
+  const closeCancel = useCallback(() => setCancelling(null), []);
 
   const syncStatuses = async () => {
     setSyncing(true);
@@ -148,13 +151,13 @@ export default function ShippingOrdersPage() {
           <>
             <ul className="grid gap-3 lg:grid-cols-2">
               {orders.map((o) => (
-                <li key={o.id}>
-                  <Link
-                    to={`/shipping-orders/${o.id}`}
-                    className={`flex gap-3 rounded-2xl border p-3 transition-colors hover:bg-surface-container-low ${
-                      o.status === ORDER_STATUS.SUBMITTED ? 'border-outline-variant/40' : 'border-amber-200'
-                    }`}
-                  >
+                <li
+                  key={o.id}
+                  className={`overflow-hidden rounded-2xl border ${
+                    o.status === ORDER_STATUS.SUBMITTED ? 'border-outline-variant/40' : 'border-amber-200'
+                  }`}
+                >
+                  <Link to={`/shipping-orders/${o.id}`} className="flex gap-3 p-3 transition-colors hover:bg-surface-container-low">
                     <div className="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-xl bg-surface-container">
                       <CoverImage src={o.images[0]?.url} alt="" className="size-full" />
                       {o.images.length > 1 && (
@@ -180,6 +183,25 @@ export default function ShippingOrdersPage() {
                       </div>
                     </div>
                   </Link>
+                  {isWaitingPickup(o) && (
+                    <div className="flex divide-x divide-outline-variant/40 border-t border-outline-variant/40 text-xs font-bold">
+                      <Link
+                        to={`/shipping-orders/${o.id}?edit=1`}
+                        className="flex h-10 flex-1 items-center justify-center gap-1 text-primary hover:bg-surface-container-low"
+                      >
+                        <Icon name="edit" className="text-base" />
+                        Sửa đơn
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setCancelling(o)}
+                        className="flex h-10 flex-1 items-center justify-center gap-1 text-error hover:bg-error-container/40"
+                      >
+                        <Icon name="cancel" className="text-base" />
+                        Huỷ đơn
+                      </button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -197,6 +219,13 @@ export default function ShippingOrdersPage() {
           </>
         )}
       </section>
+      {cancelling && (
+        <CancelOrderDialog
+          order={cancelling}
+          onClose={closeCancel}
+          onDone={(o) => setSyncNotice({ text: `Đã huỷ đơn GHN ${o.ghnOrderCode}.`, isError: false })}
+        />
+      )}
     </>
   );
 }

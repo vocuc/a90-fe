@@ -158,5 +158,15 @@ POST /creator/shipping-orders/sync-statuses -> { data: { total, updated, failed 
     cho từng đơn và lưu vào cột ghn_status (trả về trong ShippingOrder.ghn_status). Cột status của a51 giữ nguyên.
     Vài đơn lỗi -> vẫn lưu các đơn còn lại, đếm vào failed. Tất cả đều lỗi -> 422 GHN_ERROR.
 
+---- 3.6c. Sửa / huỷ đơn đã gửi GHN, chỉ khi còn chờ lấy hàng (2026-12-14) ----
+Nút "Sửa đơn" / "Huỷ đơn" hiện ở danh sách và trang chi tiết khi ghn_status = ready_to_pick (gửi đơn xong BE đặt luôn
+ready_to_pick). Cả 2 API hỏi lại trạng thái GHN trước: hết chờ lấy hàng -> lưu trạng thái mới + 409 INVALID_STATE.
+PUT  /creator/shipping-orders/{id}/ghn     (các trường như PUT ở 3.4)
+    Chỉ gửi phần thay đổi sang GHN /v2/shipping-order/update; tiền thu hộ đổi riêng bằng /v2/shipping-order/updateCOD
+    (gửi chung thì GHN đòi OTP). GHN nhận rồi mới lưu ở a51, sau đó lấy lại phí ship + ngày giao dự kiến.
+    GHN từ chối -> 422 GHN_ERROR, không đổi gì. Chỉ từ chối tiền thu hộ -> 422 GHN_COD_NOT_UPDATED, phần còn lại đã lưu.
+POST /creator/shipping-orders/{id}/cancel  { reason_code: GHN-CO001 | GHN-CO002 | GHN-CO003 | GHN-CANCEL-OTHER }
+    Gọi GHN /v2/switch-status/cancel -> ghn_status = cancel, status a51 vẫn là submitted. Không khôi phục được.
+
 ---- 3.7. Để sau (ngoài phạm vi bản đầu) ----
-Hủy đơn, sửa đơn sau khi đã gửi GHN, in vận đơn, webhook theo dõi trạng thái, xem trước phí ship.
+In vận đơn, webhook theo dõi trạng thái, xem trước phí ship.

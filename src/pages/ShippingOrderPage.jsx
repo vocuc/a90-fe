@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
 import Icon from '../components/common/Icon';
 import ActionBar from '../components/common/ActionBar';
 import ImageViewer from '../components/common/ImageViewer';
 import { ErrorState, Skeleton } from '../components/common/Feedback';
 import { FormAlert, SelectField, TextArea, TextField } from '../components/common/Form';
+import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
 import { OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
 import {
@@ -23,9 +24,11 @@ import {
   getProvinces,
   getWards,
   isOrderEditable,
+  isWaitingPickup,
   lowConfidence,
   submitOrder,
   updateOrder,
+  updateSubmittedOrder,
 } from '../api/shipping';
 import { useConfirm } from '../components/common/ConfirmDialog';
 
@@ -194,8 +197,9 @@ function LocationFields({ form, setField, errors, low, disabled }) {
   );
 }
 
-/** Đơn đã gửi GHN: chỉ xem. */
-function SubmittedSummary({ order }) {
+/** Đơn đã gửi GHN: xem, kèm nút sửa / huỷ khi còn chờ lấy hàng. */
+function SubmittedSummary({ order, onEdit, onCancel }) {
+  const cancelled = order.ghnStatus === 'cancel';
   const rows = [
     ['Mã đơn GHN', <b key="c" className="select-all text-on-surface">{order.ghnOrderCode}</b>],
     ['Phí ship', order.shippingFee != null ? formatVnd(order.shippingFee) : '—'],
@@ -207,10 +211,14 @@ function SubmittedSummary({ order }) {
     ['Gửi lúc', formatTime(order.submittedAt)],
   ];
   return (
-    <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
-      <p className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-        <Icon name="check_circle" fill className="text-lg" />
-        Đã tạo đơn bên GHN
+    <section
+      className={`space-y-3 rounded-2xl border p-4 ${
+        cancelled ? 'border-outline-variant/40 bg-surface-container-low' : 'border-emerald-200 bg-emerald-50/40'
+      }`}
+    >
+      <p className={`flex items-center gap-2 text-sm font-bold ${cancelled ? 'text-on-surface-variant' : 'text-emerald-800'}`}>
+        <Icon name={cancelled ? 'cancel' : 'check_circle'} fill className="text-lg" />
+        {cancelled ? 'Đơn đã huỷ bên GHN' : 'Đã tạo đơn bên GHN'}
       </p>
       <dl className="divide-y divide-outline-variant/30 text-sm">
         {rows.map(([label, value]) => (
@@ -220,6 +228,26 @@ function SubmittedSummary({ order }) {
           </div>
         ))}
       </dl>
+      {isWaitingPickup(order) && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant/50 bg-surface-container-lowest text-sm font-bold text-primary hover:bg-surface-container"
+          >
+            <Icon name="edit" className="text-lg" />
+            Sửa đơn
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-error/40 bg-surface-container-lowest text-sm font-bold text-error hover:bg-error-container/40"
+          >
+            <Icon name="cancel" className="text-lg" />
+            Huỷ đơn
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -241,9 +269,11 @@ function ReadingState({ count }) {
   );
 }
 
-/** /shipping-orders/:id: ảnh bên trái, form bên phải (trường AI không chắc tô vàng), chọn ai trả ship, "Tạo đơn GHN". */
+/** /shipping-orders/:id: ảnh bên trái, form bên phải (trường AI không chắc tô vàng), chọn ai trả ship, "Tạo đơn GHN".
+ *  Đơn đã gửi còn chờ lấy hàng: ?edit=1 mở lại form để sửa trên GHN. */
 export default function ShippingOrderPage() {
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const queryKey = ['shipping', 'orders', 'detail', String(id)];
@@ -268,6 +298,8 @@ export default function ShippingOrderPage() {
   const [errors, setErrors] = useState({});
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(null); // 'save' | 'submit' | 'delete'
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const closeCancel = useCallback(() => setCancelOpen(false), []);
   const { confirm } = useConfirm();
   const [notice, setNotice] = useState(null);
 
@@ -275,7 +307,8 @@ export default function ShippingOrderPage() {
   useEffect(() => {
     if (order) {
       setForm(toForm(order));
-      setLow(lowConfidence(order));
+      // Đơn đã gửi GHN là người dùng đã kiểm tra rồi: không tô vàng nữa
+      setLow(order.status === ORDER_STATUS.SUBMITTED ? new Set() : lowConfidence(order));
     }
   }, [order]);
 
@@ -361,6 +394,34 @@ export default function ShippingOrderPage() {
     }
   };
 
+  // Sửa đơn đã gửi GHN
+  const editingGhn = !!order && isWaitingPickup(order) && searchParams.get('edit') === '1';
+  const setEditing = (on) => {
+    setForm(toForm(order));
+    setErrors({});
+    setActionError(null);
+    setNotice(null);
+    setSearchParams(on ? { edit: '1' } : {}, { replace: true });
+  };
+
+  const saveGhn = async () => {
+    setBusy('submit');
+    setActionError(null);
+    try {
+      applyOrder(await updateSubmittedOrder(order.id, changes));
+      setSearchParams({}, { replace: true });
+      setNotice('Đã cập nhật đơn bên GHN.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      handleError(err);
+      // Đơn hết chờ lấy hàng, hoặc GHN chỉ từ chối tiền thu hộ: dữ liệu ở a51 đã đổi
+      if (err.code === 'INVALID_STATE' || err.code === 'GHN_COD_NOT_UPDATED') refetch();
+    } finally {
+      queryClient.invalidateQueries({ queryKey: ['shipping', 'orders', 'list'] });
+      setBusy(null);
+    }
+  };
+
   const editable = order && isOrderEditable(order);
   // Đơn đang đọc ảnh cũng xoá được (tải nhầm ảnh)
   const deletable = editable || reading;
@@ -408,8 +469,16 @@ export default function ShippingOrderPage() {
           <div className="space-y-4">
             {reading ? (
               <ReadingState count={order.images.length} />
-            ) : order.status === ORDER_STATUS.SUBMITTED ? (
-              <SubmittedSummary order={order} />
+            ) : order.status === ORDER_STATUS.SUBMITTED && !editingGhn ? (
+              <>
+                {actionError && <FormAlert>{actionError}</FormAlert>}
+                {notice && (
+                  <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                    {notice}
+                  </p>
+                )}
+                <SubmittedSummary order={order} onEdit={() => setEditing(true)} onCancel={() => setCancelOpen(true)} />
+              </>
             ) : (
               <>
                 {order.status === ORDER_STATUS.FAILED && order.errorMessage && (
@@ -552,7 +621,7 @@ export default function ShippingOrderPage() {
               </>
             )}
 
-            {order.status === ORDER_STATUS.SUBMITTED && (
+            {order.status === ORDER_STATUS.SUBMITTED && !editingGhn && (
               <Link
                 to="/shipping-orders/new"
                 className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary-container text-sm font-bold text-on-primary hover:bg-primary"
@@ -563,6 +632,33 @@ export default function ShippingOrderPage() {
             )}
           </div>
         </div>
+      )}
+
+      {cancelOpen && (
+        <CancelOrderDialog order={order} onClose={closeCancel} onDone={() => setNotice('Đã huỷ đơn bên GHN.')} />
+      )}
+
+      {editingGhn && form && (
+        <ActionBar
+          summary={dirty ? 'Có thay đổi chưa lưu' : `Đơn GHN ${order.ghnOrderCode}`}
+          error={actionError}
+          loading={busy === 'submit'}
+          disabled={!dirty || !!busy}
+          onSubmit={saveGhn}
+          label="Cập nhật đơn GHN"
+          icon="save"
+          loadingText="Đang cập nhật..."
+          secondary={
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              disabled={!!busy}
+              className="flex h-11 shrink-0 items-center rounded-xl border border-outline-variant/50 px-4 text-sm font-bold text-on-surface hover:bg-surface-container disabled:opacity-50"
+            >
+              Thôi
+            </button>
+          }
+        />
       )}
 
       {editable && form && (
