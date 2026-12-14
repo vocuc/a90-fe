@@ -19,7 +19,7 @@ import client from './client';
  * DELETE /creator/shipping-orders/{id}
  * POST   /creator/shipping-orders/sync-statuses         -> { data: { total, updated, failed } } (đơn đã gửi GHN trong 20 ngày)
  * POST   /creator/shipping-orders/{id}/submit           { payment_type_id } -> đơn submitted | 422 GHN_ERROR (đơn failed)
- * PUT    /creator/shipping-orders/{id}/ghn              sửa đơn đã gửi GHN (trường như PUT trên) | 409 nếu hết chờ lấy hàng
+ * PUT    /creator/shipping-orders/{id}/ghn              sửa đơn đã gửi GHN (trường như PUT trên) | 409 nếu đã lấy hàng
  *                                                       | 422 GHN_ERROR | 422 GHN_COD_NOT_UPDATED (chỉ tiền thu hộ bị từ chối)
  * POST   /creator/shipping-orders/{id}/cancel           { reason_code } huỷ đơn trên GHN | 409 | 422 như trên
  */
@@ -41,8 +41,9 @@ const GHN_ACTION_TIMEOUT = 90_000;
 export const ORDER_STATUS = { READING: 'reading', DRAFT: 'draft', SUBMITTED: 'submitted', FAILED: 'failed' };
 export const isOrderEditable = (order) => order.status === ORDER_STATUS.DRAFT || order.status === ORDER_STATUS.FAILED;
 
-/** Đơn đã gửi GHN, còn chờ lấy hàng: sửa / huỷ được trên GHN. */
-export const isWaitingPickup = (order) => order.status === ORDER_STATUS.SUBMITTED && order.ghnStatus === 'ready_to_pick';
+/** Đơn đã gửi GHN, còn chờ lấy hàng hoặc đang lấy hàng: sửa / huỷ được trên GHN. */
+export const isBeforePickup = (order) =>
+  order.status === ORDER_STATUS.SUBMITTED && ['ready_to_pick', 'picking', 'money_collect_picking'].includes(order.ghnStatus);
 
 // Mã lý do huỷ của GHN
 export const CANCEL_REASONS = [
@@ -178,13 +179,13 @@ const toPayload = (changes) =>
 export const updateOrder = (id, changes) =>
   client.put(`/creator/shipping-orders/${id}`, toPayload(changes)).then(({ data }) => mapOrder(data));
 
-/** Sửa đơn đã gửi GHN (còn chờ lấy hàng): backend sửa trên GHN rồi mới lưu. */
+/** Sửa đơn đã gửi GHN (còn chờ / đang lấy hàng): backend sửa trên GHN rồi mới lưu. */
 export const updateSubmittedOrder = (id, changes) =>
   client
     .put(`/creator/shipping-orders/${id}/ghn`, toPayload(changes), { timeout: GHN_ACTION_TIMEOUT })
     .then(({ data }) => mapOrder(data));
 
-/** Huỷ đơn trên GHN (còn chờ lấy hàng). */
+/** Huỷ đơn trên GHN (còn chờ / đang lấy hàng). */
 export const cancelOrder = (id, reasonCode) =>
   client
     .post(`/creator/shipping-orders/${id}/cancel`, { reason_code: reasonCode }, { timeout: GHN_ACTION_TIMEOUT })
@@ -195,6 +196,6 @@ export const submitOrder = (id, paymentTypeId) =>
 
 export const deleteOrder = (id) => client.delete(`/creator/shipping-orders/${id}`);
 
-/** Backend lấy lại trạng thái từ GHN cho các đơn đã gửi trong 20 ngày gần đây và lưu vào DB. */
+/** Backend lấy lại trạng thái, tiền thu hộ, phí ship từ GHN cho các đơn đã gửi trong 20 ngày gần đây và lưu vào DB. */
 export const syncOrderStatuses = () =>
   client.post('/creator/shipping-orders/sync-statuses', null, { timeout: SYNC_TIMEOUT }).then(({ data }) => data);

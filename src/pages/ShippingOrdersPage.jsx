@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback'
 import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
 import { OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
-import { ORDER_STATUS, isWaitingPickup, listOrders, syncOrderStatuses } from '../api/shipping';
+import { ORDER_STATUS, isBeforePickup, listOrders, syncOrderStatuses } from '../api/shipping';
 
 const PAGE_SIZE = 20;
 
@@ -26,7 +26,7 @@ const POLL_INTERVAL = 5000;
 
 const syncSummary = ({ total, updated, failed }) => {
   if (!total) return 'Không có đơn nào gửi GHN trong 20 ngày gần đây.';
-  return `Đã kiểm tra ${total} đơn, có ${updated} đơn đổi trạng thái${failed ? `, ${failed} đơn không lấy được` : ''}.`;
+  return `Đã kiểm tra ${total} đơn, có ${updated} đơn thay đổi${failed ? `, ${failed} đơn không lấy được` : ''}.`;
 };
 
 const receiver = (o) => [o.toName, o.toPhone].filter(Boolean).join(' · ') || 'Chưa có người nhận';
@@ -85,13 +85,13 @@ export default function ShippingOrdersPage() {
           type="button"
           onClick={syncStatuses}
           disabled={syncing}
-          aria-label="Cập nhật trạng thái"
-          title="Lấy trạng thái mới nhất từ GHN cho các đơn trong 20 ngày gần đây"
+          aria-label="Cập nhật từ GHN"
+          title="Lấy trạng thái, phí ship, tiền thu hộ mới nhất từ GHN cho các đơn trong 20 ngày gần đây"
           className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-surface-container px-2 text-xs font-bold text-primary hover:bg-primary-fixed/60 disabled:opacity-60 sm:px-3"
         >
           <Icon name={syncing ? 'progress_activity' : 'sync'} className={`text-base ${syncing ? 'animate-spin' : ''}`} />
           {/* Màn hình nhỏ không đủ chỗ cho cả 2 nút có chữ */}
-          <span className="hidden sm:inline">{syncing ? 'Đang cập nhật...' : 'Cập nhật trạng thái'}</span>
+          <span className="hidden sm:inline">{syncing ? 'Đang cập nhật...' : 'Cập nhật từ GHN'}</span>
         </button>
         <Link
           to="/shipping-orders/new"
@@ -183,7 +183,7 @@ export default function ShippingOrdersPage() {
                       </div>
                     </div>
                   </Link>
-                  {isWaitingPickup(o) && (
+                  {isBeforePickup(o) && (
                     <div className="flex divide-x divide-outline-variant/40 border-t border-outline-variant/40 text-xs font-bold">
                       <Link
                         to={`/shipping-orders/${o.id}?edit=1`}

@@ -24,7 +24,7 @@ import {
   getProvinces,
   getWards,
   isOrderEditable,
-  isWaitingPickup,
+  isBeforePickup,
   lowConfidence,
   submitOrder,
   updateOrder,
@@ -197,7 +197,7 @@ function LocationFields({ form, setField, errors, low, disabled }) {
   );
 }
 
-/** Đơn đã gửi GHN: xem, kèm nút sửa / huỷ khi còn chờ lấy hàng. */
+/** Đơn đã gửi GHN: xem, kèm nút sửa / huỷ khi còn chờ / đang lấy hàng. */
 function SubmittedSummary({ order, onEdit, onCancel }) {
   const cancelled = order.ghnStatus === 'cancel';
   const rows = [
@@ -228,7 +228,7 @@ function SubmittedSummary({ order, onEdit, onCancel }) {
           </div>
         ))}
       </dl>
-      {isWaitingPickup(order) && (
+      {isBeforePickup(order) && (
         <div className="flex gap-2">
           <button
             type="button"
@@ -270,7 +270,7 @@ function ReadingState({ count }) {
 }
 
 /** /shipping-orders/:id: ảnh bên trái, form bên phải (trường AI không chắc tô vàng), chọn ai trả ship, "Tạo đơn GHN".
- *  Đơn đã gửi còn chờ lấy hàng: ?edit=1 mở lại form để sửa trên GHN. */
+ *  Đơn đã gửi còn chờ / đang lấy hàng: ?edit=1 mở lại form để sửa trên GHN. */
 export default function ShippingOrderPage() {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -395,7 +395,7 @@ export default function ShippingOrderPage() {
   };
 
   // Sửa đơn đã gửi GHN
-  const editingGhn = !!order && isWaitingPickup(order) && searchParams.get('edit') === '1';
+  const editingGhn = !!order && isBeforePickup(order) && searchParams.get('edit') === '1';
   const setEditing = (on) => {
     setForm(toForm(order));
     setErrors({});
@@ -414,7 +414,7 @@ export default function ShippingOrderPage() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       handleError(err);
-      // Đơn hết chờ lấy hàng, hoặc GHN chỉ từ chối tiền thu hộ: dữ liệu ở a51 đã đổi
+      // Đơn đã lấy hàng, hoặc GHN chỉ từ chối tiền thu hộ: dữ liệu ở a51 đã đổi
       if (err.code === 'INVALID_STATE' || err.code === 'GHN_COD_NOT_UPDATED') refetch();
     } finally {
       queryClient.invalidateQueries({ queryKey: ['shipping', 'orders', 'list'] });

@@ -5,7 +5,7 @@ import Icon from '../common/Icon';
 import { FormAlert } from '../common/Form';
 import { CANCEL_REASONS, cancelOrder } from '../../api/shipping';
 
-/** Huỷ đơn đã gửi GHN (còn chờ lấy hàng): chọn lý do rồi huỷ trên GHN. onDone: đã huỷ xong. */
+/** Huỷ đơn đã gửi GHN (còn chờ / đang lấy hàng): chọn lý do rồi huỷ trên GHN. onDone: đã huỷ xong. */
 export default function CancelOrderDialog({ order, onClose, onDone }) {
   const queryClient = useQueryClient();
   const [reason, setReason] = useState(CANCEL_REASONS[0].value);
