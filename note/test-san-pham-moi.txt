@@ -1,0 +1,129 @@
+TEST SẢN PHẨM MỚI - TÌM ĐÔI NHIỀU TƯƠNG TÁC NHẤT
+==================================================
+
+Ngày: 2026-12-15. Trạng thái: GĐ 1 ĐÃ CODE 2026-12-15 (chưa commit / migrate / deploy). GĐ 2, 3 chưa làm.
+Backend: D:\OSPanel\home\a90.local. Frontend: D:\a90-fe. Skill: D:\FlowKit\.claude\skills\lap-ke-hoach.
+
+0. NGƯỜI DÙNG ĐÃ CHỐT
+----------------------------------------
+- Test trên MỌI kênh TikTok mình quản lý, không giới hạn số đôi (đưa vào hàng chờ). Chỉ TikTok.
+- Mỗi đôi trên mỗi kênh: 3 bài = 2 Đập hộp (unboxing) + 1 bài "1 đôi - nhiều cách phối" (one_shoe_many_styles).
+- Bài test THAY lịch thường của kênh. % bài test cấu hình RIÊNG TỪNG KÊNH.
+- Tương tác = view, like, bình luận, share. Lấy qua API TikTok, từng kênh ủy quyền cho A51.
+- Đôi thắng: A51 chỉ BÁO, người dùng bấm mới tăng bài.
+
+Đã thử API thật 2026-12-15 (app chính, quyền user.info.basic + video.list, 1 kênh): video/list trả cả bài ẢNH
+(duration = 0), đủ 4 số. Không có lượt lưu. Script thử: D:\FlowKit\thu-api-tiktok\thu_api.py.
+Kênh đó đăng 20 bài/ngày, view trung vị khoảng 180-205 sau 1-2 ngày; 9/60 bài có bình luận, 3/60 bài có share
+-> xếp hạng bằng VIEW, các số kia chỉ để tham khảo / phân định khi view ngang nhau.
+
+Các mục ghi [ĐỀ XUẤT] là Claude tự chọn, người dùng chưa chốt.
+
+1. LUỒNG
+----------------------------------------
+Chủ shop chọn sản phẩm -> "Đưa vào test"
+  -> chuẩn bị ảnh: mỗi kênh 2 lô kho Đập hộp của đôi đó
+  -> đủ ảnh: đôi được xếp vào kỳ kế hoạch kế tiếp của kênh, theo % bài test
+  -> đăng như bài thường
+  -> A51 đọc số liệu mỗi ngày
+  -> mọi bài đủ 7 ngày: chấm điểm, xếp Thắng / Test thêm / Loại
+  -> chủ shop bấm "Tăng bài" nếu muốn
+
+2. KẾT NỐI TIKTOK THEO KÊNH
+----------------------------------------
+- Trang kênh, tab Cấu hình: ô "Số liệu TikTok" + nút "Kết nối". Mỗi kênh A51 gắn đúng 1 tài khoản TikTok; 1 tài khoản
+  TikTok không gắn được cho 2 kênh.
+- Quyền xin: user.info.basic, video.list (chỉ đọc). KHÔNG xin quyền đăng bài.
+- Kết nối xong hiện tên + ảnh đại diện tài khoản TikTok để chủ shop kiểm tra không gắn nhầm kênh.
+- Dựng lại từ code cũ đã gỡ ở commit bda5fca (TikTokClient, TikTokTokenManager), bỏ phần đăng bài / webhook đăng.
+  Trang nhận mã /mxh/tiktok/author ở frontend hiện chuyển thẳng về /posts -> làm lại để gửi code + state cho backend.
+- Token mã hoá trong DB, không trả ra API, tự làm mới. Mất kết nối: hiện cảnh báo ở trang kênh và trang test.
+- .env máy thật phải dùng key app CHÍNH (.env trên máy đang là key sandbox).
+
+3. ĐỌC SỐ LIỆU
+----------------------------------------
+- Lệnh tiktok:sync-stats chạy mỗi giờ, mỗi kênh đọc thành công 1 lần / ngày (lỗi thì giờ sau thử lại): đọc video/list lùi về
+  9 ngày, lưu số liệu của MỌI bài (cả bài thường, để có mức nền). Nút "Đọc ngay" ở trang kênh đọc lại, ghi đè số của hôm nay.
+- Khớp với bài A51 (người dùng chốt 2026-12-15): A51 gửi worker nội dung TikTok dạng "[ID bài] nội dung", đọc số liệu thấy
+  [ID bài] của đúng kênh thì gắn (giờ lệch không quá 1 ngày). KHÔNG có ID thì bỏ qua, không đoán theo giờ / caption; số liệu
+  vẫn lưu để tính mức nền. ID phải nằm ở phần nội dung vì API TikTok không trả ô tiêu đề riêng.
+- View 7 ngày = lần đọc đầu tiên khi bài đủ 7 ngày tuổi.
+- Bài bị xoá / để riêng tư thì API không trả -> "Không có số liệu", không tính điểm.
+
+4. CHIA BÀI TEST VÀO LỊCH
+----------------------------------------
+- Kênh thêm ô "% bài test" (0-100, mặc định 0). 0% = kênh không tham gia.
+- Số giờ test của kỳ = làm tròn xuống(số giờ đăng ẢNH của kỳ x %). Tổng số bài / ngày của kênh KHÔNG đổi.
+- A51 chọn sẵn đôi + dạng bài cho từng giờ test; lệnh /lap-ke-hoach chỉ viết hook, nhãn, caption, không chọn sản phẩm.
+- Thứ tự: làm đủ bài cho đôi đang test dở trước, rồi mới lấy đôi kế tiếp trong hàng chờ.
+- [ĐỀ XUẤT] Xoay khung giờ giữa các đôi; các bài cùng 1 đôi rải ra ngày khác nhau khi kỳ đủ dài.
+- Danh sách kênh của 1 đợt chụp lại lúc đôi bắt đầu test; kênh thêm sau không làm đợt cũ phải chờ.
+- Bài test bị huỷ / xoá / đăng lỗi hẳn: trả suất, kỳ sau xếp bù.
+- Hàng chờ trống hoặc chưa đôi nào đủ ảnh: giờ test trở lại thành bài thường, không để trống lịch.
+- Giờ video không dùng cho bài test.
+
+LUẬT HIỆN TẠI PHẢI NỚI, CHỈ CHO BÀI TEST:
+- "Mỗi sản phẩm 1 bài / kỳ" (ChannelPlanService::planProducts / productTakenError): bài test được tối đa 3 bài / kỳ.
+- "1 sản phẩm không quay lại dạng one_shoe_many_styles trong 14 ngày" (luật trong skill): bỏ qua cho bài test; đợt 2
+  phải khác trục với đợt 1.
+- Tỉ lệ tuyến nội dung: không tính bài test vào cảnh báo lệch tỉ lệ; dạng bài test không cần có trong tuyến.
+- Ngược lại: đôi ĐANG test không được dùng cho bài thường (kể cả Top N...), để số liệu không lẫn.
+
+5. CHUẨN BỊ ẢNH
+----------------------------------------
+Đôi mới chưa có ảnh của kênh thì bài phối đồ bị A51 từ chối (bìa lấy nền từ ảnh đã tạo của sản phẩm trên đúng kênh).
+- Đưa vào test -> A51 tạo 2 lô kho cho mỗi kênh tham gia (dùng lại StockBatchService, không phụ thuộc KHO_SO_LO).
+- Kênh nào đủ 2 lô ready thì kênh đó xếp lịch được. 2 bài Đập hộp dùng 2 lô KHÁC nhau.
+- Lô test vẽ sau bài đang chờ đăng, trước lô kho thường.
+- Điều kiện đưa vào test, thiếu thì báo rõ: sản phẩm đang bật, có tag kieu, shop có mẫu bìa cho dạng one_shoe_many_styles,
+  mỗi kênh có nhóm Creative ghép được với sản phẩm, shop có đủ worker tạo ảnh + phối đồ + content.
+
+6. CHẤM ĐIỂM
+----------------------------------------
+- Mức thường của kênh = trung vị view 7 ngày của các bài ẢNH KHÔNG phải bài test, đăng trong 14 ngày quanh bài đang chấm.
+  Cần ít nhất 20 bài, chưa đủ thì báo "Kênh chưa đủ dữ liệu".
+- Điểm 1 bài = view 7 ngày / mức thường của kênh đó (1,0 = bằng bài thường).
+- Điểm 1 đôi = trung vị điểm các bài của đôi trên mọi kênh.
+- [ĐỀ XUẤT] Thắng: >= 1,5. Loại: < 0,8. Còn lại: Test thêm. Ngưỡng để trong cấu hình, chỉnh sau đợt đầu.
+- Có số liệu dưới 2/3 số bài -> "Chưa đủ dữ liệu", không xếp nhóm.
+- Điểm bằng nhau (lệch < 0,1): xếp theo (like + 3 x bình luận + 3 x share) / view.
+- Trước 7 ngày vẫn hiện view hiện có, ghi rõ "tạm tính", không xếp nhóm.
+
+7. GIAO DIỆN
+----------------------------------------
+- /seller/items: nút "Đưa vào test" trên từng sản phẩm và chọn nhiều.
+- Trang mới /seller/product-tests:
+  + Hàng chờ: đổi thứ tự, bỏ khỏi hàng chờ, trạng thái ảnh từng kênh, lý do đang chờ.
+  + Đang test: số bài đã đăng / tổng, view tạm tính.
+  + Kết quả: xếp hạng theo điểm, nhóm, view / like / bình luận / share, điểm từng kênh; mở ra xem từng bài kèm link.
+  + Nút "Tăng bài": [ĐỀ XUẤT] thêm 1 đợt nữa (3 bài / kênh, ảnh mới), xếp đầu hàng chờ, điểm tính gộp các đợt.
+  + Dòng dự tính: "Với % hiện tại, mỗi ngày test được khoảng N đôi" (theo kênh chậm nhất).
+- Lịch + danh sách bài: nhãn "Test" trên bài test.
+
+8. DỮ LIỆU (A51)
+----------------------------------------
+channels            + test_percent (0-100, mặc định 0)
+tiktok_connections  channel_id (duy nhất), open_id (duy nhất), display_name, avatar_url, scope, access_token,
+                    refresh_token (mã hoá), hạn 2 token, status active | expired | revoked, last_error, last_synced_at
+tiktok_videos       channel_id, video_id (duy nhất), social_post_id null, posted_at, caption, duration, share_url
+tiktok_video_stats  tiktok_video_id, ngày đọc, view, like, comment, share (1 dòng / bài / ngày)
+product_tests       user_id, product_id, position, round, status queued | running | measuring | done | cancelled,
+                    channel_ids (chụp lúc bắt đầu), started_at, finished_at, score, result
+image_batches, content_plan_items, social_posts  + product_test_id null
+Slot của content_plans: giờ test thêm { test_id, product_id, sample_key }.
+
+9. THỨ TỰ LÀM
+----------------------------------------
+GĐ 1  Kết nối TikTok + đọc số liệu hằng ngày. Làm và deploy TRƯỚC: mức thường cần ít nhất 7 ngày dữ liệu mới có.
+GĐ 2  Hàng chờ test, chuẩn bị ảnh, % bài test, chia lịch, nới luật, sửa skill /lap-ke-hoach.
+GĐ 3  Chấm điểm + trang kết quả + nút "Tăng bài".
+Mỗi giai đoạn: test tự động, chạy ở máy, người dùng duyệt rồi mới deploy. Migrate do người dùng chạy / cho phép.
+
+CODE GĐ 1: backend app/Services/TikTok/*, ChannelTikTokController, SyncTikTokStats, model TikTokConnection / TikTokVideo /
+TikTokVideoStat, migration 2026_12_15_100000_create_tiktok_stats_tables, test ChannelTikTokTest. Frontend
+src/api/channelTikTok.js, components/channel/TikTokStatsSection.jsx, pages/TikTokAuthorPage.jsx.
+
+10. CẦN NGƯỜI DÙNG QUYẾT
+----------------------------------------
+a) Ngưỡng Thắng 1,5 / Loại 0,8 (mục 6).
+b) "Tăng bài" = thêm 1 đợt 3 bài / kênh (mục 7).

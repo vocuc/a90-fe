@@ -37,6 +37,7 @@ import CreativeGroupsPage from './pages/CreativeGroupsPage';
 import VideoTemplatesPage from './pages/VideoTemplatesPage';
 import WorkersPage from './pages/WorkersPage';
 import TopicsPage from './pages/TopicsPage';
+import TikTokAuthorPage from './pages/TikTokAuthorPage';
 import CoverTemplatesPage from './pages/CoverTemplatesPage';
 import VideoTemplateFormPage from './pages/VideoTemplateFormPage';
 import ShippingOrdersPage from './pages/ShippingOrdersPage';
@@ -128,8 +129,8 @@ export default function App() {
             <Route path="seller/video-templates/:id/edit" element={<VideoTemplateFormPage />} />
             <Route path="seller/ai-content" element={<Navigate to="/seller/channel?tab=settings" replace />} />
             <Route path="account" element={<AccountPage />} />
-            {/* Đã bỏ kết nối TikTok (note/gop-luong-dang-bai.txt): link trả về cũ đưa về trang bài đăng */}
-            <Route path="mxh/tiktok/author" element={<Navigate to="/posts" replace />} />
+            {/* Redirect URI đăng ký với TikTok: kết nối kênh để đọc số liệu (note/test-san-pham-moi.txt) */}
+            <Route path="mxh/tiktok/author" element={<TikTokAuthorPage />} />
           </Route>
         </Route>
       </Route>
