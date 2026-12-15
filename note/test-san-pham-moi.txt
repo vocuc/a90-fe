@@ -19,6 +19,15 @@ Kênh đó đăng 20 bài/ngày, view trung vị khoảng 180-205 sau 1-2 ngày;
 
 Các mục ghi [ĐỀ XUẤT] là Claude tự chọn, người dùng chưa chốt.
 
+0b. HAI HỆ THỐNG TÁCH RIÊNG (người dùng chốt 2026-12-15)
+----------------------------------------
+A) SỐ LIỆU BÀI VIẾT (mục 2, 3): theo dõi MỌI bài của kênh 15 ngày, mỗi ngày 1 dòng số liệu. Dùng chung cho nhiều mục đích:
+   test sản phẩm, sau này đánh giá dạng bài (social_posts.sample_key), hook (hook), chủ đề (topic_id), hashtag (caption)...
+   KHÔNG chứa khái niệm test sản phẩm, điểm, ngưỡng.
+B) TEST SẢN PHẨM (mục 4-7): hệ thống riêng, chỉ ĐỌC số liệu của A để chấm điểm. Kết luận 1 đôi khi mọi bài đủ 7 NGÀY.
+   Số liệu ngày 8-15 vẫn được A lưu nhưng không đổi kết luận.
+Bài đã đăng không xoá được trên A51 nên liên kết số liệu - bài không mất.
+
 1. LUỒNG
 ----------------------------------------
 Chủ shop chọn sản phẩm -> "Đưa vào test"
@@ -43,11 +52,11 @@ Chủ shop chọn sản phẩm -> "Đưa vào test"
 3. ĐỌC SỐ LIỆU
 ----------------------------------------
 - Lệnh tiktok:sync-stats chạy mỗi giờ, mỗi kênh đọc thành công 1 lần / ngày (lỗi thì giờ sau thử lại): đọc video/list lùi về
-  9 ngày, lưu số liệu của MỌI bài (cả bài thường, để có mức nền). Nút "Đọc ngay" ở trang kênh đọc lại, ghi đè số của hôm nay.
+  TIKTOK_STATS_DAYS ngày (.env A51, mặc định 15, người dùng chốt 2026-12-15) = mỗi bài được theo dõi 15 ngày, lưu số liệu của MỌI bài (cả bài thường, để có mức nền). Nút "Đọc ngay" ở trang kênh đọc lại, ghi đè số của hôm nay.
 - Khớp với bài A51 (người dùng chốt 2026-12-15): A51 gửi worker nội dung TikTok dạng "[ID bài] nội dung", đọc số liệu thấy
   [ID bài] của đúng kênh thì gắn (giờ lệch không quá 1 ngày). KHÔNG có ID thì bỏ qua, không đoán theo giờ / caption; số liệu
   vẫn lưu để tính mức nền. ID phải nằm ở phần nội dung vì API TikTok không trả ô tiêu đề riêng.
-- View 7 ngày = lần đọc đầu tiên khi bài đủ 7 ngày tuổi.
+- View ngày N = lần đọc đầu tiên khi bài đủ N ngày tuổi (test sản phẩm dùng N = 7).
 - Bài bị xoá / để riêng tư thì API không trả -> "Không có số liệu", không tính điểm.
 
 4. CHIA BÀI TEST VÀO LỊCH
