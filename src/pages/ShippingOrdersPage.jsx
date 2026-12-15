@@ -124,7 +124,7 @@ export default function ShippingOrdersPage() {
             {syncNotice.text}
           </p>
         )}
-        <label className="flex h-10 items-center gap-2 rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 focus-within:border-primary sm:max-w-sm">
+        <label className="flex h-10 items-center gap-2 rounded-xl bg-surface-container-low px-3 focus-within:ring-2 focus-within:ring-primary-container/30 sm:max-w-sm">
           <Icon name="search" className="text-lg text-outline" />
           <input
             type="search"
@@ -134,7 +134,7 @@ export default function ShippingOrdersPage() {
             onChange={(e) => setPhoneInput(e.target.value)}
             placeholder="Tìm SĐT: các số cuối hoặc cả số"
             aria-label="Tìm đơn theo số điện thoại"
-            className="min-w-0 flex-1 bg-transparent text-sm text-on-surface outline-none placeholder:text-outline"
+            className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
           />
         </label>
         <div className="flex gap-2 overflow-x-auto">
