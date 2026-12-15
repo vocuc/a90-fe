@@ -78,8 +78,20 @@ POST /creator/shipping-orders/parse  multipart { images[] (1..10 ảnh, jpg/png/
     AI không đọc được gì / job hết lượt thử -> vẫn thành nháp, các trường để trống cho người dùng tự nhập.
     Chưa cài GHN -> 400 GHN_SETTINGS_REQUIRED
 
----- 3.3b. AI đọc ảnh: job Laravel queue gọi API Claude Haiku 5.5 (không dùng worker FlowKit) ----
-Job ReadShippingOrderImages chạy trên `php artisan queue:work` sẵn có (timeout 180s, thử 2 lần).
+---- 3.3a. AI đọc ảnh bằng worker điều phối (2026-12-15, ưu tiên dùng trước) ----
+Shop có worker Điều phối đang chạy (hỏi việc trong 2 phút gần đây) và không tạm dừng worker -> tạo việc address trong
+worker_jobs (payload = {order_id}) thay vì gọi Claude API. Máy chạy skill Claude Code /doc-don-ghn: đọc ảnh + tìm web + chọn id GHN.
+- GET  /worker-jobs?types=address -> { id, type: address, request: { order_id, address_type, images: [url] } }
+- GET  /worker-jobs/{id}/areas?address_type=&province_id=&district_id= -> [{ id, name }] (danh mục GHN, chỉ việc đang giữ)
+- POST /worker-jobs/{id} { status, order: {như schema 3.3b}, location: { address_type, province_id, district_id, ward_code, street } | null }
+  BE kiểm tra id với danh mục GHN và áp các luật chặn phường đoán như kết quả Claude API. Địa chỉ phải tra thêm -> tô vàng.
+- Dự phòng (gọi Claude API như 3.3b): không có worker đang chạy -> gọi ngay; 3 phút không ai nhận (worker bận đơn khác của shop
+  thì chờ tới 10 phút); worker báo lỗi -> gọi ngay; worker im lặng quá 5 phút.
+- FlowKit: dieu-phoi/handlers/address.py, .claude/skills/doc-don-ghn. .env: SLOTS_ADDRESS (mặc định 2), CLAUDE_MODEL_ADDRESS
+  (mặc định claude-sonnet-5-5), CLAUDE_TIMEOUT_ADDRESS (240 giây).
+
+---- 3.3b. Dự phòng: job Laravel queue gọi API Claude Haiku 5.5 ----
+Job ReadShippingOrderImages chạy trên `php artisan queue:work` sẵn có (timeout 240s, thử 2 lần).
 Request parse chỉ lưu ảnh + tạo đơn reading rồi trả về, người dùng không phải chờ AI.
 - Model: claude-haiku-5-5 (Anthropic Messages API, POST https://api.anthropic.com/v1/messages, SDK PHP chính thức).
   API key chỉ để ở BE (.env ANTHROPIC_API_KEY), FE không bao giờ gọi thẳng.

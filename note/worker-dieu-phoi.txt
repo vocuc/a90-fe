@@ -38,6 +38,8 @@ Bộ xử lý con (không token, không tự hỏi / gửi): python <bộ con> <
   tag:     dieu-phoi/handlers/tag.py (gantag.py sheet + claude -p "/gan-tag-san-pham <thư mục>") -> {status: completed, items}
   plan:    dieu-phoi/handlers/plan.py (claude -p "/lap-ke-hoach <id kênh> ...", thêm 2026-11-21,
            xay-kenh-tiktok/worker-lap-ke-hoach.txt) -> {status: completed, summary}
+  address: dieu-phoi/handlers/address.py (claude -p "/doc-don-ghn <thư mục>", thêm 2026-12-15, tao-don-ghn-tu-anh.txt
+           mục 3.3a) -> {status: completed, order, location}
   lỗi:     {status: failed, error_code, error_message}
 topic-worker, tag-worker (riêng) bỏ, gộp vào dieu-phoi. content-worker/worker.py (chạy riêng) giữ cho tới khi chuyển xong.
 

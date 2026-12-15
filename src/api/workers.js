@@ -33,6 +33,7 @@ export const WORKER_FUNCTIONS = {
   topic: { label: 'Lập chủ đề', icon: 'tag' },
   tag: { label: 'Gắn tag sản phẩm', icon: 'sell' },
   plan: { label: 'Lập kế hoạch', icon: 'event_note' },
+  address: { label: 'Đọc đơn GHN', icon: 'local_shipping' },
 };
 
 const mapWorker = (w) => ({
