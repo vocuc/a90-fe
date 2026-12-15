@@ -99,8 +99,8 @@ Request parse chỉ lưu ảnh + tạo đơn reading rồi trả về, người 
   + 1 khối text hướng dẫn: đây là ảnh chat giữa người bán và người mua, trích thông tin người nhận của 1 đơn.
 - Ép kết quả dạng JSON bằng structured outputs (output_config.format = json_schema), schema:
     { to_name, to_phone, street, ward, district, province, raw_address,
-      cod_amount (số nguyên VND, null nếu không thấy), note,
-      low_confidence_fields: [to_name | to_phone | address | cod_amount | note] }
+      cod_amount (số nguyên VND, null nếu không thấy),
+      low_confidence_fields: [to_name | to_phone | address | cod_amount] }
   BE tự đặt item_name = "Hàng hóa dịch vụ", weight = 2000, required_note = CHOXEMHANGKHONGTHU.
 - output_config.effort = "low" (việc trích xuất đơn giản, nhanh và rẻ). max_tokens = 4000 (gồm cả phần suy nghĩ).
   Ảnh lưu bản tối ưu (WebP, cạnh dài <= 2400px) và gửi chính bản đó cho AI.
@@ -129,7 +129,7 @@ ShippingOrder:
   weight,                           (gram, mặc định 2000)
   required_note,                    (mặc định CHOXEMHANGKHONGTHU)
   payment_type_id,                  (1 = shop trả ship, 2 = khách trả ship; null khi còn nháp)
-  note,
+  note,                             (ghi chú cho shipper: AI không điền, shop tự điền)
   low_confidence_fields: [...],     (các trường AI không chắc -> FE tô vàng)
   images: [{ id, url }],
   ghn_order_code, shipping_fee, expected_delivery_time,   (có sau khi gửi GHN thành công)
