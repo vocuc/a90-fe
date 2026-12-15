@@ -13,9 +13,11 @@ import PostSamplesTab from '../components/channel/PostSamplesTab';
 import CreativesTab from '../components/channel/CreativesTab';
 import PersonaTab from '../components/channel/PersonaTab';
 import SettingsTab from '../components/channel/SettingsTab';
+import TikTokStatsSection from '../components/channel/TikTokStatsSection';
 
 const TABS = [
   { key: 'plans', label: 'Kế hoạch', icon: 'event_note' },
+  { key: 'stats', label: 'Số liệu', icon: 'monitoring' },
   { key: 'lineup', label: 'Tuyến nội dung', icon: 'view_list' },
   // Tab Chủ đề chuyển thành trang chung của shop /seller/topics (2026-12-04)
   { key: 'creatives', label: 'Creative', icon: 'auto_awesome' },
@@ -237,6 +239,7 @@ function ChannelView({ id }) {
             {tab === 'creatives' && <CreativesTab channel={channel} />}
             {tab === 'samples' && <PostSamplesTab channel={channel} />}
             {tab === 'persona' && <PersonaTab channel={channel} />}
+            {tab === 'stats' && <TikTokStatsSection channel={channel} />}
             {tab === 'settings' && <SettingsTab channel={channel} />}
           </>
         )}

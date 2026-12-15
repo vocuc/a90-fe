@@ -40,7 +40,7 @@ Chủ shop chọn sản phẩm -> "Đưa vào test"
 
 2. KẾT NỐI TIKTOK THEO KÊNH
 ----------------------------------------
-- Trang kênh, tab Cấu hình: ô "Số liệu TikTok" + nút "Kết nối". Mỗi kênh A51 gắn đúng 1 tài khoản TikTok; 1 tài khoản
+- Trang kênh, tab Số liệu (cạnh tab Kế hoạch): ô "Số liệu TikTok" + nút "Kết nối". Mỗi kênh A51 gắn đúng 1 tài khoản TikTok; 1 tài khoản
   TikTok không gắn được cho 2 kênh.
 - Quyền xin: user.info.basic, video.list (chỉ đọc). KHÔNG xin quyền đăng bài.
 - Kết nối xong hiện tên + ảnh đại diện tài khoản TikTok để chủ shop kiểm tra không gắn nhầm kênh.
@@ -51,7 +51,7 @@ Chủ shop chọn sản phẩm -> "Đưa vào test"
 
 3. ĐỌC SỐ LIỆU
 ----------------------------------------
-- Lệnh tiktok:sync-stats chạy mỗi giờ, mỗi kênh đọc thành công 1 lần / ngày (lỗi thì giờ sau thử lại): đọc video/list lùi về
+- Lệnh tiktok:sync-stats chạy mỗi giờ, mỗi kênh đọc thành công 1 lần / ngày (người dùng chốt 2026-12-15; lỗi thì giờ sau thử lại): đọc video/list lùi về
   TIKTOK_STATS_DAYS ngày (.env A51, mặc định 15, người dùng chốt 2026-12-15) = mỗi bài được theo dõi 15 ngày, lưu số liệu của MỌI bài (cả bài thường, để có mức nền). Nút "Đọc ngay" ở trang kênh đọc lại, ghi đè số của hôm nay.
 - Khớp với bài A51 (người dùng chốt 2026-12-15): A51 gửi worker nội dung TikTok dạng "[ID bài] nội dung", đọc số liệu thấy
   [ID bài] của đúng kênh thì gắn (giờ lệch không quá 1 ngày). KHÔNG có ID thì bỏ qua, không đoán theo giờ / caption; số liệu

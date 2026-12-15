@@ -25,7 +25,7 @@ const callbackOnce = (params) => {
 
 /**
  * /mxh/tiktok/author = Redirect URI đăng ký với TikTok: người dùng về đây sau màn hình đồng ý, kèm code + state (hoặc error).
- * Gửi cho backend đổi lấy token rồi quay về tab Cấu hình của kênh (note/test-san-pham-moi.txt mục 2).
+ * Gửi cho backend đổi lấy token rồi quay về tab Số liệu của kênh (note/test-san-pham-moi.txt mục 2).
  */
 export default function TikTokAuthorPage() {
   useSeo({ title: 'Kết nối TikTok', noindex: true });
@@ -45,7 +45,7 @@ export default function TikTokAuthorPage() {
   }, [params]);
 
   const connected = result?.status === 'connected';
-  const back = result?.channel_id ? `/channels/${result.channel_id}?tab=settings` : '/seller/channel';
+  const back = result?.channel_id ? `/channels/${result.channel_id}?tab=stats` : '/seller/channel';
 
   useEffect(() => {
     if (!connected) return undefined;

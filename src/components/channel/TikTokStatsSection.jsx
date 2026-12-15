@@ -16,7 +16,7 @@ import {
 
 const btn = 'flex h-9 shrink-0 items-center gap-1 rounded-full px-4 text-xs font-bold disabled:opacity-60';
 
-/** Ô "Số liệu TikTok" ở tab Cấu hình: kết nối tài khoản TikTok của kênh để A51 đọc view / like / bình luận / share mỗi ngày. */
+/** Tab Số liệu của kênh: kết nối tài khoản TikTok của kênh để A51 đọc view / like / bình luận / share mỗi ngày. */
 export default function TikTokStatsSection({ channel }) {
   const queryClient = useQueryClient();
   const { confirm } = useConfirm();

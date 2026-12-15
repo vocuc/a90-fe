@@ -9,7 +9,6 @@ import HashtagInput from '../template/HashtagInput';
 import { hashtagSlug } from '../../utils/hashtag';
 import { CHANNEL_KEYS, deleteChannel, listChannelWorkers, updateChannel } from '../../api/channels';
 import Section, { Switch } from './Section';
-import TikTokStatsSection from './TikTokStatsSection';
 
 const digits = (v, len = 4) => v.replace(/\D/g, '').slice(0, len);
 
@@ -162,8 +161,6 @@ export default function SettingsTab({ channel }) {
           )}
         </div>
       </Section>
-
-      <TikTokStatsSection channel={channel} />
 
       <div className="space-y-3 lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-md">
       {mutation.error && !mutation.error.errors && <FormAlert>{mutation.error.message}</FormAlert>}
