@@ -85,8 +85,8 @@ worker_jobs (payload = {order_id}) thay vì gọi Claude API. Máy chạy skill 
 - GET  /worker-jobs/{id}/areas?address_type=&province_id=&district_id= -> [{ id, name }] (danh mục GHN, chỉ việc đang giữ)
 - POST /worker-jobs/{id} { status, order: {như schema 3.3b}, location: { address_type, province_id, district_id, ward_code, street } | null }
   BE kiểm tra id với danh mục GHN và áp các luật chặn phường đoán như kết quả Claude API. Địa chỉ phải tra thêm -> tô vàng.
-- Dự phòng (gọi Claude API như 3.3b): không có worker đang chạy -> gọi ngay; 3 phút không ai nhận (worker bận đơn khác của shop
-  thì chờ tới 10 phút); worker báo lỗi -> gọi ngay; worker im lặng quá 5 phút.
+- Dự phòng (gọi Claude API như 3.3b): không có worker đang chạy -> gọi ngay; 30 giây không ai nhận (kể cả khi worker đang bận
+  đơn khác); worker báo lỗi -> gọi ngay; worker im lặng quá 5 phút.
 - FlowKit: dieu-phoi/handlers/address.py, .claude/skills/doc-don-ghn. .env: SLOTS_ADDRESS (mặc định 2), CLAUDE_MODEL_ADDRESS
   (mặc định claude-sonnet-5-5), CLAUDE_TIMEOUT_ADDRESS (240 giây).
 
