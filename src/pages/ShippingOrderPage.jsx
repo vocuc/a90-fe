@@ -7,6 +7,7 @@ import ActionBar from '../components/common/ActionBar';
 import ImageViewer from '../components/common/ImageViewer';
 import { ErrorState, Skeleton } from '../components/common/Feedback';
 import { FormAlert, SelectField, TextArea, TextField } from '../components/common/Form';
+import SearchSelectField from '../components/common/SearchSelectField';
 import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
 import { OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
@@ -130,67 +131,56 @@ function LocationFields({ form, setField, errors, low, disabled }) {
     staleTime: Infinity,
   });
 
+  const provinceOptions = useMemo(() => provinces.data?.map((p) => ({ value: p.id, label: p.name })), [provinces.data]);
+  const districtOptions = useMemo(() => districts.data?.map((d) => ({ value: d.id, label: d.name })), [districts.data]);
+  const wardOptions = useMemo(() => wards.data?.map((w) => ({ value: w.code, label: w.name })), [wards.data]);
+
   const loadError = provinces.error || districts.error || wards.error;
   const placeholder = (q, label) => (q.isLoading ? 'Đang tải...' : `Chọn ${label}`);
 
   return (
     <>
       <Highlight active={low.has('toProvinceId')}>
-        <SelectField
+        <SearchSelectField
           label="Tỉnh / Thành phố *"
-          value={form.toProvinceId ?? ''}
+          value={form.toProvinceId}
+          options={provinceOptions}
+          placeholder={placeholder(provinces, 'tỉnh / thành phố')}
           disabled={disabled}
           error={errors.toProvinceId}
-          onChange={(e) => {
-            setField('toProvinceId', e.target.value ? Number(e.target.value) : '');
+          onChange={(id) => {
+            setField('toProvinceId', id);
             setField('toDistrictId', '');
             setField('toWardCode', '');
           }}
-        >
-          <option value="">{placeholder(provinces, 'tỉnh / thành phố')}</option>
-          {provinces.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </SelectField>
+        />
       </Highlight>
       {!isNew && (
         <Highlight active={low.has('toDistrictId')}>
-          <SelectField
+          <SearchSelectField
             label="Quận / Huyện *"
-            value={form.toDistrictId ?? ''}
+            value={form.toDistrictId}
+            options={districtOptions}
+            placeholder={form.toProvinceId ? placeholder(districts, 'quận / huyện') : 'Chọn tỉnh trước'}
             disabled={disabled || !form.toProvinceId}
             error={errors.toDistrictId}
-            onChange={(e) => {
-              setField('toDistrictId', e.target.value ? Number(e.target.value) : '');
+            onChange={(id) => {
+              setField('toDistrictId', id);
               setField('toWardCode', '');
             }}
-          >
-            <option value="">{form.toProvinceId ? placeholder(districts, 'quận / huyện') : 'Chọn tỉnh trước'}</option>
-            {districts.data?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectField>
+          />
         </Highlight>
       )}
       <Highlight active={low.has('toWardCode')}>
-        <SelectField
+        <SearchSelectField
           label="Phường / Xã *"
-          value={form.toWardCode ?? ''}
+          value={form.toWardCode}
+          options={wardOptions}
+          placeholder={wardParent ? placeholder(wards, 'phường / xã') : isNew ? 'Chọn tỉnh trước' : 'Chọn quận trước'}
           disabled={disabled || !wardParent}
           error={errors.toWardCode}
-          onChange={(e) => setField('toWardCode', e.target.value)}
-        >
-          <option value="">{wardParent ? placeholder(wards, 'phường / xã') : isNew ? 'Chọn tỉnh trước' : 'Chọn quận trước'}</option>
-          {wards.data?.map((w) => (
-            <option key={w.code} value={w.code}>
-              {w.name}
-            </option>
-          ))}
-        </SelectField>
+          onChange={(code) => setField('toWardCode', code)}
+        />
       </Highlight>
       {loadError && <FormAlert>{loadError.message}</FormAlert>}
     </>
