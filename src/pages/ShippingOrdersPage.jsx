@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
@@ -24,6 +24,10 @@ const formatTime = (iso) =>
 
 const POLL_INTERVAL = 5000;
 
+// Gõ ít nhất 3 số mới tìm, dừng tay một chút mới gọi API
+const MIN_PHONE_DIGITS = 3;
+const SEARCH_DELAY = 300;
+
 const syncSummary = ({ total, updated, failed }) => {
   if (!total) return 'Không có đơn nào gửi GHN trong 20 ngày gần đây.';
   return `Đã kiểm tra ${total} đơn, có ${updated} đơn thay đổi${failed ? `, ${failed} đơn không lấy được` : ''}.`;
@@ -37,6 +41,13 @@ export default function ShippingOrdersPage() {
   useSeo({ title: 'Đơn GHN', noindex: true });
   const navigate = useNavigate();
   const [status, setStatus] = useState(undefined);
+  const [phoneInput, setPhoneInput] = useState('');
+  const [phone, setPhone] = useState(undefined); // số đang tìm, undefined = không tìm
+  useEffect(() => {
+    const digits = phoneInput.replace(/\D/g, '');
+    const timer = setTimeout(() => setPhone(digits.length >= MIN_PHONE_DIGITS ? digits : undefined), SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  }, [phoneInput]);
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/tools'));
   const queryClient = useQueryClient();
   const [syncing, setSyncing] = useState(false);
@@ -59,8 +70,8 @@ export default function ShippingOrdersPage() {
   };
 
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['shipping', 'orders', 'list', status ?? 'all'],
-    queryFn: ({ pageParam }) => listOrders({ page: pageParam, limit: PAGE_SIZE, status }),
+    queryKey: ['shipping', 'orders', 'list', status ?? 'all', phone ?? ''],
+    queryFn: ({ pageParam }) => listOrders({ page: pageParam, limit: PAGE_SIZE, status, phone }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
     // Còn đơn AI đang đọc ảnh thì tự cập nhật mỗi 5 giây
@@ -113,6 +124,19 @@ export default function ShippingOrdersPage() {
             {syncNotice.text}
           </p>
         )}
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 focus-within:border-primary sm:max-w-sm">
+          <Icon name="search" className="text-lg text-outline" />
+          <input
+            type="search"
+            inputMode="tel"
+            maxLength={20}
+            value={phoneInput}
+            onChange={(e) => setPhoneInput(e.target.value)}
+            placeholder="Tìm SĐT: các số cuối hoặc cả số"
+            aria-label="Tìm đơn theo số điện thoại"
+            className="min-w-0 flex-1 bg-transparent text-sm text-on-surface outline-none placeholder:text-outline"
+          />
+        </label>
         <div className="flex gap-2 overflow-x-auto">
           {FILTERS.map((f) => (
             <button
@@ -137,6 +161,8 @@ export default function ShippingOrdersPage() {
               <Skeleton key={i} className="h-24" />
             ))}
           </div>
+        ) : !orders.length && phone ? (
+          <EmptyState icon="search" message={`Không có đơn nào khớp số điện thoại "${phoneInput.trim()}".`} />
         ) : !orders.length ? (
           <EmptyState icon="local_shipping" message="Chưa có đơn nào.">
             <Link

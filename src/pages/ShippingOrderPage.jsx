@@ -65,14 +65,16 @@ const formatTime = (iso) =>
 
 /** Trường AI không chắc: nền vàng + nhắc kiểm tra lại (hết vàng khi người dùng sửa). */
 function Highlight({ active, children }) {
-  if (!active) return children;
+  // Luôn giữ thẻ div bọc ngoài: bỏ nó khi hết vàng thì React dựng lại ô nhập, mất con trỏ ngay ký tự đầu
   return (
-    <div className="space-y-1 rounded-2xl bg-amber-50 p-2 ring-1 ring-amber-300">
+    <div className={active ? 'space-y-1 rounded-2xl bg-amber-50 p-2 ring-1 ring-amber-300' : undefined}>
       {children}
-      <p className="flex items-center gap-1 px-1 text-[11px] font-semibold text-amber-800">
-        <Icon name="help" className="text-sm" />
-        AI không chắc, vui lòng kiểm tra lại
-      </p>
+      {active && (
+        <p className="flex items-center gap-1 px-1 text-[11px] font-semibold text-amber-800">
+          <Icon name="help" className="text-sm" />
+          AI không chắc, vui lòng kiểm tra lại
+        </p>
+      )}
     </div>
   );
 }
