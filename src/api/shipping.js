@@ -59,8 +59,9 @@ export const ADDRESS_TYPES = [
 ];
 
 export const PAYMENT_TYPES = [
-  { value: 1, label: 'Shop trả ship', icon: 'storefront' },
-  { value: 2, label: 'Khách trả ship', icon: 'person' },
+  // failedAmount: tiền thu khách khi giao thất bại, backend tự gửi GHN (ShippingOrder::COD_FAILED_AMOUNT)
+  { value: 1, label: 'Shop trả ship', icon: 'storefront', failedAmount: 0 },
+  { value: 2, label: 'Khách trả ship', icon: 'person', failedAmount: 25_000 },
 ];
 
 export const REQUIRED_NOTES = [

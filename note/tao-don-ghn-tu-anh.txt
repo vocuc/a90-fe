@@ -135,6 +135,7 @@ DELETE /creator/shipping-orders/{id}   (xóa nháp; chỉ khi draft | failed)
 
 ---- 3.5. Gửi đơn sang GHN ----
 POST /creator/shipping-orders/{id}/submit { payment_type_id }   (mặc định khách trả ship = 2, shop có thể đổi)
+     BE tự gửi GHN cod_failed_amount (giao thất bại thu tiền): khách trả ship = 25000, shop trả ship = 0
     BE kiểm tra đủ trường -> gọi GHN /v2/shipping-order/create với client_order_code = mã đơn a51
     (bấm 2 lần không tạo trùng đơn bên GHN).
     Thành công -> { data: ShippingOrder (status: submitted, ghn_order_code, shipping_fee, expected_delivery_time) }

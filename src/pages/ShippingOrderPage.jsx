@@ -607,6 +607,11 @@ export default function ShippingOrderPage() {
                         </button>
                       ))}
                     </div>
+                    {form.paymentTypeId && (
+                      <p className="mt-1.5 text-xs text-on-surface-variant">
+                        Giao thất bại thu khách: {formatVnd(PAYMENT_TYPES.find((p) => p.value === form.paymentTypeId)?.failedAmount ?? 0)}
+                      </p>
+                    )}
                     {errors.paymentTypeId && <p className="mt-1 text-xs text-error">{errors.paymentTypeId}</p>}
                   </fieldset>
                 </Section>
