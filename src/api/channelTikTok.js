@@ -4,6 +4,8 @@ import client from './client';
  * ---- Số liệu TikTok theo kênh (note/test-san-pham-moi.txt mục 2, 3). Chỉ ĐỌC, không đăng bài qua đây ----
  * GET    /creator/channels/{id}/tiktok           -> { data: null (chưa kết nối) | { status: active|expired, display_name, username,
  *          avatar_url, connected_at, last_synced_at, has_error, stats: { days, videos, matched } } }
+ * GET    /creator/channels/{id}/tiktok/videos?sort=newest|views&page= -> { data: [{ id, social_post_id, caption, is_photo, share_url,
+ *          posted_at, views, likes, comments, shares }], totals: { views, likes, comments, shares }, meta }
  * POST   /creator/channels/{id}/tiktok/authorize -> { data: { url } }  chuyển trình duyệt sang TikTok
  * POST   /creator/tiktok/callback { code, state, error } -> { data: { status: connected|error, reason, channel_id } }
  * POST   /creator/channels/{id}/tiktok/sync      -> như GET ("Đọc ngay"). 409 TIKTOK_SYNC_RUNNING | TIKTOK_NOT_CONNECTED
@@ -18,12 +20,34 @@ const toConnection = (d) =>
     displayName: d.display_name,
     username: d.username,
     avatarUrl: d.avatar_url,
+    connectedAt: d.connected_at,
     lastSyncedAt: d.last_synced_at,
     hasError: !!d.has_error,
     stats: d.stats,
   };
 
 export const getChannelTikTok = (id) => client.get(`/creator/channels/${id}/tiktok`).then(({ data }) => toConnection(data));
+
+/** Nằm dưới channelTikTokKey: làm mới kết nối thì danh sách bài cũng tải lại. */
+export const channelTikTokVideosKey = (id) => [...channelTikTokKey(id), 'videos'];
+
+export const getChannelTikTokVideos = (id, { sort, page }) =>
+  client.get(`/creator/channels/${id}/tiktok/videos`, { params: { sort, page } }).then(({ data, totals, meta }) => ({
+    items: data.map((v) => ({
+      id: v.id,
+      postId: v.social_post_id,
+      caption: v.caption,
+      isPhoto: v.is_photo,
+      url: v.share_url,
+      postedAt: v.posted_at,
+      views: v.views,
+      likes: v.likes,
+      comments: v.comments,
+      shares: v.shares,
+    })),
+    totals,
+    lastPage: meta.last_page,
+  }));
 
 /** Rời trang sang màn hình đồng ý của TikTok; xong quay về /mxh/tiktok/author. */
 export const authorizeChannelTikTok = async (id) => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Avatar from '../common/Avatar';
 import Icon from '../common/Icon';
@@ -6,15 +6,20 @@ import { FormAlert } from '../common/Form';
 import { ErrorState, Skeleton } from '../common/Feedback';
 import { useConfirm } from '../common/ConfirmDialog';
 import Section, { formatDateTime } from './Section';
+import TikTokVideoList from './TikTokVideoList';
 import {
   authorizeChannelTikTok,
   channelTikTokKey,
+  channelTikTokVideosKey,
   disconnectChannelTikTok,
   getChannelTikTok,
   syncChannelTikTok,
 } from '../../api/channelTikTok';
 
 const btn = 'flex h-9 shrink-0 items-center gap-1 rounded-full px-4 text-xs font-bold disabled:opacity-60';
+
+// Lần kết nối đã tự đọc: mỗi lần kết nối chỉ tự đọc 1 lần (StrictMode, chuyển tab qua lại không gọi lại)
+const autoSynced = new Set();
 
 /** Tab Số liệu của kênh: kết nối tài khoản TikTok của kênh để A51 đọc view / like / bình luận / share mỗi ngày. */
 export default function TikTokStatsSection({ channel }) {
@@ -39,7 +44,20 @@ export default function TikTokStatsSection({ channel }) {
     }
   };
   const connect = () => run('connect', () => authorizeChannelTikTok(channel.id));
-  const sync = () => run('sync', async () => queryClient.setQueryData(key, await syncChannelTikTok(channel.id)));
+  const sync = () => run('sync', async () => {
+    queryClient.setQueryData(key, await syncChannelTikTok(channel.id));
+    queryClient.invalidateQueries({ queryKey: channelTikTokVideosKey(channel.id) });
+  });
+
+  // Vừa ủy quyền xong, chưa đọc lần nào: đọc luôn, không bắt chờ lượt tự động
+  const firstSync = connection?.active && !connection.lastSyncedAt && !connection.hasError ? `${channel.id}:${connection.connectedAt}` : null;
+  useEffect(() => {
+    if (!firstSync || autoSynced.has(firstSync)) return;
+    autoSynced.add(firstSync);
+    sync();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstSync]);
+
   const disconnect = async () => {
     if (!(await confirm(`Huỷ kết nối TikTok của kênh "${channel.name}"? A51 sẽ ngừng đọc số liệu, số liệu đã đọc vẫn giữ.`, { confirmLabel: 'Huỷ kết nối', danger: true }))) return;
     run('disconnect', async () => {
@@ -77,7 +95,9 @@ export default function TikTokStatsSection({ channel }) {
           <p className="text-xs text-on-surface-variant">
             {connection.lastSyncedAt
               ? `Đọc gần nhất: ${formatDateTime(connection.lastSyncedAt)}. ${connection.stats.days} ngày qua: ${connection.stats.videos} bài, khớp ${connection.stats.matched} bài đăng từ A51.`
-              : 'Chưa đọc lần nào. A51 tự đọc trong vòng 1 giờ, hoặc bấm "Đọc ngay".'}
+              : busy === 'sync'
+                ? 'Đang đọc số liệu lần đầu...'
+                : 'Chưa đọc lần nào. A51 tự đọc trong vòng 1 giờ, hoặc bấm "Đọc ngay".'}
           </p>
           {!connection.active && <FormAlert>A51 không đọc được số liệu kênh này nữa. Bấm "Kết nối lại" và chọn đúng tài khoản TikTok của kênh.</FormAlert>}
           {connection.active && connection.hasError && !error && <FormAlert>Lần đọc gần đây bị lỗi, A51 sẽ tự thử lại sau mỗi giờ.</FormAlert>}
@@ -101,6 +121,7 @@ export default function TikTokStatsSection({ channel }) {
         </>
       )}
       {error && <FormAlert>{error}</FormAlert>}
+      {connection?.lastSyncedAt && <TikTokVideoList channelId={channel.id} days={connection.stats.days} />}
     </Section>
   );
 }

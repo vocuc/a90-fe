@@ -57,6 +57,8 @@ Chủ shop chọn sản phẩm -> "Đưa vào test"
   [ID bài] của đúng kênh thì gắn (giờ lệch không quá 1 ngày). KHÔNG có ID thì bỏ qua, không đoán theo giờ / caption; số liệu
   vẫn lưu để tính mức nền. ID phải nằm ở phần nội dung vì API TikTok không trả ô tiêu đề riêng.
 - View ngày N = lần đọc đầu tiên khi bài đủ N ngày tuổi (test sản phẩm dùng N = 7).
+- Tab Số liệu (2026-12-16): tổng view / like / bình luận / share + danh sách từng bài trong TIKTOK_STATS_DAYS ngày, cả bài không khớp
+  bài A51, số của lần đọc gần nhất (GET channels/{id}/tiktok/videos). Vừa ủy quyền xong, mở tab Số liệu thì tự đọc luôn.
 - Bài bị xoá / để riêng tư thì API không trả -> "Không có số liệu", không tính điểm.
 
 4. CHIA BÀI TEST VÀO LỊCH
