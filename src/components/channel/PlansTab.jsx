@@ -336,7 +336,20 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
         </div>
         <p className="line-clamp-2 break-words text-sm font-semibold text-on-surface">{item.hook}</p>
         {item.title && <p className="line-clamp-2 break-words text-xs text-on-surface-variant">{item.title}</p>}
-        {item.outfit?.tags?.length > 0 && (
+        {/* Bộ đồ AI đã chọn cho từng ảnh (2026-12-17); bài cũ chưa có thì hiện hashtag worker dùng để tìm */}
+        {item.outfit?.picks?.length > 0 && (
+          <details className="text-[11px] text-on-surface-variant">
+            <summary className="cursor-pointer font-semibold">{item.outfit.picks.length} bộ đồ đã chọn</summary>
+            <ol className="list-decimal space-y-0.5 pl-4">
+              {item.outfit.picks.map((options, i) => (
+                <li key={options[0]?.id ?? i} className="break-words">
+                  {options[0]?.title || `Outfit #${options[0]?.id}`}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+        {!item.outfit?.picks?.length && item.outfit?.tags?.length > 0 && (
           <p className="truncate text-[11px] text-on-surface-variant">Tìm outfit theo: {item.outfit.tags.map((t) => `#${t}`).join(' ')}</p>
         )}
         {item.outfit?.labels?.length > 0 && (

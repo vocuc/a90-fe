@@ -1,0 +1,81 @@
+TỪ KHOÁ TIKTOK -> TỰ CẬP NHẬT CHỦ ĐỀ HẰNG NGÀY
+======================================================================
+
+Ngày: 2026-12-16. Trạng thái: ĐÃ DUYỆT. GĐ 1 (bước quét) đã code, đang tắt; GĐ 2 chưa code.
+Liên quan: worker-lap-chu-de.txt, chu-de-va-tag-san-pham.txt (mục 4).
+
+1. NGƯỜI DÙNG CHỐT (2026-12-16)
+----------------------------------------
+- Nguồn: app TikTok trên phone 2 -> Hồ sơ -> ☰ -> "Thông tin về tìm kiếm thịnh hành cho nhà sáng tạo".
+- Cập nhật hằng ngày. Hệ thống chủ đề được cập nhật TỰ ĐỘNG theo chức năng này (không có bước chờ duyệt).
+
+2. LUỒNG
+----------------------------------------
+Worker phone 2 (phone-video), mỗi ngày 1 lần từ 7h, lúc KHÔNG có bài tới giờ
+  -> đọc "Nội dung ít đăng" (lọc Thời trang) + tìm riêng khoảng 10 từ gốc, gõ CÓ DẤU
+  -> gửi A51: từ khoá, độ phổ biến, % tăng, nguồn (ít đăng / từ gốc nào)
+A51 lưu số liệu theo ngày -> tự tạo 1 việc lập chủ đề (TopicJob có sẵn), kèm từ khoá + số liệu hôm trước
+Bộ điều phối (handlers/topic.py có sẵn) -> /lap-chu-de bỏ từ lạc đề, gộp từ gần nghĩa, đổi từ khoá thành chủ đề + ghi chú
+A51 thêm chủ đề mới (bật sẵn), làm mới số liệu chủ đề cũ, tự tắt chủ đề hết nóng
+/lap-ke-hoach lần chạy sau tự thấy chủ đề mới. KHÔNG sửa bài / kỳ đã lập.
+
+3. LUẬT CẬP NHẬT CHỦ ĐỀ (số trong ngoặc là đề xuất, đổi được)
+----------------------------------------
+- Chủ đề từ chức năng này có nguồn riêng "trend". Chỉ tự tắt chủ đề nguồn trend.
+- KHÔNG đụng chủ đề chủ shop tạo / đã sửa, và chủ đề do nút "Tự động" hiện có tạo.
+- Mỗi ngày thêm tối đa (5) chủ đề; không từ nào hợp thì thêm 0, không cố cho đủ.
+- Tự tắt khi (7) ngày không còn thấy từ khoá. Thấy lại thì tự bật. Chủ shop tự tắt thì KHÔNG tự bật lại.
+- Giữ tối đa (30) chủ đề trend đang bật; quá thì tắt chủ đề yếu nhất.
+- Chủ đề đang có bài kế hoạch chờ duyệt thì chưa tắt (A51 từ chối sửa bài có chủ đề đang tắt).
+- Chỉ TẮT, không xoá: giữ lịch sử hook và thống kê bài.
+- Không lấy: tên hãng, đồ nam / trẻ em, ngoài thời trang nữ, loại hàng shop không có.
+- Ghi chú chủ đề chứa NGUYÊN VĂN từ khoá để /lap-ke-hoach đưa vào hook, câu đầu caption, hashtag.
+
+3b. BƯỚC ĐẾM OUTFIT (người dùng chốt 2026-12-16)
+----------------------------------------
+Trước khi nhận 1 từ khoá làm chủ đề phải đếm outfit hợp trên OOTD:
+- Từ 12 bộ trở lên -> nhận làm chủ đề.
+- Dưới 12 bộ -> KHÔNG tạo chủ đề, đưa vào danh sách "Cần thêm outfit" (từ khoá, hashtag, đang có mấy bộ, thiếu mấy bộ)
+  trên trang Chủ đề để chủ shop biết cần tải ảnh gì. Lượt quét sau đếm lại, đủ thì tự nhận.
+- Chủ đề không cần outfit (quà tặng, đập hộp, riêng về giày) -> bỏ qua bước này, đánh dấu can_outfit = false.
+Cách đếm (máy đếm, không để Claude ước lượng):
+- request.json gửi kèm danh sách hashtag OOTD có thật (GET /outfit-hashtags). /lap-chu-de trả thêm outfit_tags (1-3
+  hashtag, outfit phải có ĐỦ) cho mỗi chủ đề; không có hashtag đúng ý thì trả rỗng = 0 bộ, không lấy hashtag gần giống.
+- handlers/topic.py gọi GET /outfit-hashtags/count?tags=...&rules=1 rồi chia 2 nhóm. Claude trả dư ứng viên (tối đa 15,
+  xếp từ tốt xuống), máy lấy tối đa 5 chủ đề đạt đầu tiên.
+- Không gọi được OOTD -> việc báo lỗi, không nhận chủ đề chưa đếm.
+- Lưu outfit_tags vào ghi chú chủ đề để /lap-ke-hoach dùng đúng hashtag đó cho worker phối đồ.
+Ví dụ đếm thật 2026-12-16: khăn len quàng cổ #khanlen = 25 bộ (đạt); trong đó 14 bộ váy ngắn / đầm ngắn / quần short,
+gần hết đi boot.
+Còn thiếu: bước này đếm theo hashtag, chưa xét loại giày shop muốn bán (vd #khanlen hầu như chỉ có boot).
+
+4. PHẢI SỬA
+----------------------------------------
+A51 (a90.local)
+- Bảng mới topic_keywords: shop, từ khoá, ngày, độ phổ biến, % tăng, nguồn.
+- channel_topics: thêm từ khoá, lần thấy cuối, ai tắt (hệ thống / chủ shop); source thêm giá trị trend.
+- API nhận kết quả quét; gửi lại cùng ngày thì ghi đè, không tạo việc thứ hai.
+- TopicJobService: tạo việc từ kết quả quét, gửi kèm từ khoá, áp luật mục 3 khi hoàn thành.
+  Shop đang có lượt lập chủ đề chạy dở -> chờ xong mới tạo. Shop tạm dừng worker -> không tạo.
+Worker phone-video
+- Thêm bước quét trong vòng lặp của Runner, sau khi hỏi bài mà không có bài nào; dùng chung kết nối điện thoại.
+- Bật trong phone2.env (phone 1 không quét). Giới hạn (5) phút; lỗi / quá giờ thì về màn hình chính, thử lại sau 1 giờ,
+  tối đa (3) lần / ngày. Bài tới giờ trong lúc quét chậm tối đa bằng giới hạn này.
+- Không bấm nút đỏ "Tạo", không lưu từ khoá.
+Skill
+- lap-chu-de: thêm chế độ từ khoá (count là tối đa, được trả ít hơn). handlers/topic.py: cho phép danh sách rỗng.
+- lap-ke-hoach: ưu tiên chủ đề trend cho khoảng (25%) số bài, dùng nguyên văn từ khoá.
+Giao diện trang Chủ đề (a90-fe)
+- Nhãn "Đang được tìm", độ phổ biến, % tăng, ngày thấy cuối; công tắc tắt cả chức năng; giờ quét gần nhất + lỗi.
+
+5. CẦN KIỂM KHI LÀM
+----------------------------------------
+- Đọc chữ trên màn hình bằng uiautomator có ra danh sách không (hôm nay mới chỉ xem bằng ảnh chụp). Không ra thì đọc ảnh.
+- Phone 2 gắn những shop nào trên A51: kết quả quét chỉ dùng cho các shop đó.
+- Độ phổ biến trong danh sách là số TOÀN CẦU; mới so 1 từ với số Việt Nam (gần bằng nhau).
+
+6. THỨ TỰ
+----------------------------------------
+GĐ 1: bước quét trên phone 2, chạy thử ra file, CHƯA gửi A51.
+GĐ 2: A51 + skill + giao diện, test tự động. Migrate / deploy chỉ khi người dùng bảo.
+GĐ 3: deploy A51 trước, rồi bật quét trong phone2.env.
