@@ -6,9 +6,12 @@ import { FormAlert } from '../common/Form';
 import { ErrorState, Skeleton } from '../common/Feedback';
 import { useConfirm } from '../common/ConfirmDialog';
 import Section, { formatDateTime } from './Section';
+import TikTokAnalysis from './TikTokAnalysis';
+import TikTokReview from './TikTokReview';
 import TikTokVideoList from './TikTokVideoList';
 import {
   authorizeChannelTikTok,
+  channelTikTokAnalysisKey,
   channelTikTokKey,
   channelTikTokVideosKey,
   disconnectChannelTikTok,
@@ -47,6 +50,7 @@ export default function TikTokStatsSection({ channel }) {
   const sync = () => run('sync', async () => {
     queryClient.setQueryData(key, await syncChannelTikTok(channel.id));
     queryClient.invalidateQueries({ queryKey: channelTikTokVideosKey(channel.id) });
+    queryClient.invalidateQueries({ queryKey: channelTikTokAnalysisKey(channel.id) });
   });
 
   // Vừa ủy quyền xong, chưa đọc lần nào: đọc luôn, không bắt chờ lượt tự động
@@ -121,6 +125,8 @@ export default function TikTokStatsSection({ channel }) {
         </>
       )}
       {error && <FormAlert>{error}</FormAlert>}
+      {connection && <TikTokReview channelId={channel.id} />}
+      {connection?.lastSyncedAt && <TikTokAnalysis channelId={channel.id} />}
       {connection?.lastSyncedAt && <TikTokVideoList channelId={channel.id} days={connection.stats.days} />}
     </Section>
   );

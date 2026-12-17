@@ -54,9 +54,11 @@ export const joined = (line) => line.map(([t], i) => (i === 0 || glued(t) ? '' :
 
 /** Ngắt dòng theo bề rộng (measure(text) -> px), không để 1 chữ lẻ ở dòng cuối nếu kéo xuống vẫn vừa. */
 export function wrap(toks, measure, width) {
+  // Cụm từ khoá dài hơn cả 1 dòng: tách từng chữ (vẫn tô màu), không thì tràn mép ảnh (như worker, 2026-12-17)
+  const pieces = toks.flatMap(([t, key]) => (key && measure(t) > width ? t.split(' ').map((w) => [w, true]) : [[t, key]]));
   const lines = [];
   let line = [];
-  for (const tok of toks) {
+  for (const tok of pieces) {
     const trial = [...line, tok];
     if (line.length && !glued(tok[0]) && measure(joined(trial)) > width) {
       lines.push(line);

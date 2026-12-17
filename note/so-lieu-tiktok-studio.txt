@@ -1,0 +1,69 @@
+SỐ LIỆU TIKTOK STUDIO + PHÂN TÍCH KÊNH
+======================================
+
+Ngày: 2026-12-17. Trạng thái: ĐÃ CODE (chưa commit / migrate / deploy, chưa chạy thật bằng profile riêng).
+Nối tiếp note/test-san-pham-moi.txt mục 3 (hệ thống A: SỐ LIỆU BÀI VIẾT, dùng chung, không chứa khái niệm test sản phẩm).
+
+1. VÌ SAO
+---------
+API TikTok (A51 đọc mỗi ngày) chỉ có view, like, bình luận, share. TikTok Studio có thêm, theo từng bài: lượt lưu, thời gian
+xem trung bình, % xem hết, % người vuốt tới ảnh thứ k, follower mới, nguồn view, từ khoá tìm kiếm ra view, % người xem mới /
+đã follow. Cả kênh theo ngày: view, người xem, lượt xem hồ sơ, follower.
+
+2. CÁCH ĐỌC
+-----------
+- Máy FlowKit: D:\FlowKit\so-lieu-tiktok\doc_studio.py. Mỗi kênh 1 profile Chrome riêng (C:\selenium-studio\kenh-<id>), người
+  dùng đăng nhập tay 1 lần. Không dùng chung profile với worker đăng bài. Chỉ đọc.
+- Gọi lại đúng các lệnh trang Studio tự gọi (không có API công khai), TikTok đổi thì phải sửa:
+    POST /tiktok/creator/manage/item_list/v1/   danh sách bài, 50 bài / lần
+    GET  /aweme/v2/data/insight/?type_requests= số liệu sâu, 1 lần / bài
+- KHÔNG đọc liên tục (người dùng chốt 2026-12-17): điều phối chạy 3 ngày 1 lần từ 17 giờ (STUDIO_SO_NGAY, STUDIO_GIO), chỉ kênh
+  trong STUDIO_KENH (hiện chỉ kênh 1). Lỗi thử lại sau 1 giờ, tối đa 3 lần / ngày, hôm sau thử tiếp. Đọc xong tạo kỳ đánh giá (mục 6).
+- Mỗi lần lấy danh sách bài 21 ngày (view, like, lưu...); đọc sâu mỗi bài 2 lần: khi đủ 4 ngày tuổi (d4, tới trước ngày 10) và
+  đủ 14 ngày (d14, tới trước ngày 21). A51 trả danh sách bài cần đọc sâu (need_insight) nên lỡ kỳ vẫn bù được. Nghỉ 0,8-2 giây / bài.
+- TikTok tính một số số liệu trễ 1-2 ngày (trả status 2): gửi null, A51 giữ số lần đọc trước.
+
+3. DỮ LIỆU
+----------
+tiktok_video_stats.save_count   lượt lưu theo ngày (null = hôm đó chỉ đọc qua API)
+tiktok_video_insights           mỗi bài 2 dòng: stage d4, d14
+social_posts.hook_type          dạng hook (App\Support\HookTypes)
+channel_reviews                 kỳ đánh giá: status pending | approved | dismissed, data = bản chụp số liệu + nhận xét
+tiktok_channel_stats            1 dòng / kênh / ngày
+tiktok_connections.studio_read_at
+
+4. API MÁY GỬI VỀ
+-----------------
+POST /api/v1/channel-plan/channels/{id}/studio-stats (token worker Điều phối được gắn shop)
+{ username, videos: [<= 200: video_id, posted_at, caption, duration (0 = ảnh), share_url, views, likes, comments, shares, saves,
+  insight: null | { photo_count, play_seconds, avg_watch, finish_rate, photos_viewed, photo_retention[], new_followers, viewers,
+  new_viewer_rate, follower_rate, sources{}, search_terms[{term, share}] } }], days: [{ date, views, profile_views, likes,
+  comments, shares, followers, reached }] }
+409 TIKTOK_NOT_CONNECTED: kênh chưa bấm "Kết nối" ở tab Số liệu. 409 TIKTOK_WRONG_ACCOUNT: Chrome đăng nhập nhầm tài khoản.
+
+5. PHÂN TÍCH (tab Số liệu của kênh)
+-----------------------------------
+GET /api/v1/creator/channels/{id}/tiktok/analysis?days=7|15|30|60
+- Chỉ bài đã đăng đủ 2 ngày. Nhóm theo dạng bài / mẫu bìa / chủ đề / giờ đăng: số bài, view TRUNG VỊ (không lấy trung bình vì
+  1 bài 160.000 view kéo lệch), số bài từ 1.000 view, xem trung bình, % xem hết, % vuốt sang ảnh 2.
+- Bài chỉ khớp A51 qua [ID bài] trong mô tả (có từ 2026-12-16). Bài cũ hơn không xếp được theo dạng bài / mẫu bìa / chủ đề,
+  vẫn có ở giờ đăng, nguồn view, từ khoá.
+- Từ khoá: view ước tính = view bài x % từ Tìm kiếm x % của từ khoá trong Tìm kiếm.
+- Nhóm dưới 10 bài ghi "Ít bài, chưa chắc".
+
+6. KỲ ĐÁNH GIÁ (người dùng chốt 2026-12-17)
+------------------------------------------
+- Đọc số xong -> Claude phân loại hook các bài đã đăng chưa có dạng -> POST /channel-plan/channels/{id}/reviews tạo kỳ.
+  (GET / PUT /channel-plan/channels/{id}/hooks lấy / lưu dạng hook.) Phân loại lúc này vì bài đã đăng, hook không đổi nữa.
+- 5 dạng hook: hoi_dip Hỏi theo dịp, danh_sach Danh sách, cach_phoi Cách phối, tim_kiem Đúng chữ người ta tìm, hoi_y_kien Hỏi ý
+  kiến; khac = không hợp dạng nào (vd tiêu đề bài đập hộp).
+- Chấm: cộng dồn bài đăng trong 30 ngày, chỉ bài khớp A51. View mỗi bài lấy ở cùng tuổi 4 ngày, chia cho view giữa của các bài kênh
+  đăng cách nó tối đa 3 ngày (bài thường = 1). Điểm nhóm = điểm giữa của các bài.
+- Nhận xét: dưới 20 bài -> chưa đủ. Nên tăng: điểm >= 1,3, hoặc có >= 3 bài từ 1.000 view và tỉ lệ bài lên view gấp đôi cả kênh. Nên giảm:
+  điểm <= 0,7 và tỉ lệ bài lên view không hơn cả kênh. Còn lại: giữ.
+- Đề xuất tỉ lệ dạng bài: tăng x1,3, giảm x0,7 (không dưới 5%), chia lại đủ 100%.
+- Chủ shop Duyệt -> tạo tuyến nội dung mới theo tỉ lệ đề xuất + lệnh /lap-ke-hoach nhận context.review (ưu tiên dạng hook nên tăng).
+  Bỏ qua -> không đổi gì. Kỳ mới thay kỳ chưa duyệt. Tuyến đã bị sửa sau lúc đánh giá -> không cho duyệt (LINEUP_CHANGED).
+
+CODE: backend TikTokStudioService, ChannelStudioStatsController, ChannelTikTokController::analysis, ChannelReviewService,
+migration 2026_12_17_110000, test ChannelStudioStatsTest. Frontend TikTokAnalysis.jsx, TikTokReview.jsx. FlowKit so-lieu-tiktok/, dieu-phoi/so_lieu.py.

@@ -77,7 +77,15 @@ export default function TikTokVideoList({ channelId, days }) {
                   {number(v[m.key])}
                 </span>
               ))}
+              {v.saves != null && <span className="tabular-nums">Lưu {number(v.saves)}</span>}
             </div>
+            {v.avgWatch != null && (
+              <p className="text-xs tabular-nums text-on-surface-variant">
+                Xem trung bình {number(v.avgWatch)} giây
+                {v.finishRate != null && ` · xem hết ${number(Math.round(v.finishRate * 100))}%`}
+                {v.searchRate != null && ` · từ Tìm kiếm ${number(Math.round(v.searchRate * 100))}%`}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-surface-variant">
               <span>
                 {v.isPhoto ? 'Ảnh' : 'Video'} · {formatDateTime(v.postedAt)}
