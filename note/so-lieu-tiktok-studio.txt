@@ -1,7 +1,7 @@
 SỐ LIỆU TIKTOK STUDIO + PHÂN TÍCH KÊNH
 ======================================
 
-Ngày: 2026-12-17. Trạng thái: ĐÃ CODE (chưa commit / migrate / deploy, chưa chạy thật bằng profile riêng).
+Ngày: 2026-12-17. Trạng thái: ĐÃ CODE (chưa commit / migrate / deploy, chưa chạy thật).
 Nối tiếp note/test-san-pham-moi.txt mục 3 (hệ thống A: SỐ LIỆU BÀI VIẾT, dùng chung, không chứa khái niệm test sản phẩm).
 
 1. VÌ SAO
@@ -12,8 +12,9 @@ xem trung bình, % xem hết, % người vuốt tới ảnh thứ k, follower m�
 
 2. CÁCH ĐỌC
 -----------
-- Máy FlowKit: D:\FlowKit\so-lieu-tiktok\doc_studio.py. Mỗi kênh 1 profile Chrome riêng (C:\selenium-studio\kenh-<id>), người
-  dùng đăng nhập tay 1 lần. Không dùng chung profile với worker đăng bài. Chỉ đọc.
+- Máy FlowKit: D:\FlowKit\so-lieu-tiktok\doc_studio.py. Dùng CHUNG profile Chrome với worker web đăng TikTok
+  (người dùng chốt 2026-12-17) nên chỉ đọc được kênh worker web đăng = kênh 1. Khoá profile (web/job/.chrome-tiktok.lock): đang đăng
+  thì máy đọc chờ tối đa 30 phút; đang đọc (5-15 phút) thì worker web chưa nhận bài, bài tới giờ lúc đó đăng trễ. Chỉ đọc.
 - Gọi lại đúng các lệnh trang Studio tự gọi (không có API công khai), TikTok đổi thì phải sửa:
     POST /tiktok/creator/manage/item_list/v1/   danh sách bài, 50 bài / lần
     GET  /aweme/v2/data/insight/?type_requests= số liệu sâu, 1 lần / bài
