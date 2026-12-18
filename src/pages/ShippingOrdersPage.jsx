@@ -18,6 +18,12 @@ const filterTabs = (counts, selected) => [
   ...ORDER_GROUPS.filter((g) => counts[g.key] || g.key === selected).map((g) => ({ value: g.key, label: g.label, count: counts[g.key] ?? 0 })),
 ];
 
+// Chia tab thành 2 hàng: hàng trên nửa đầu (làm tròn lên), hàng dưới phần còn lại; 1 tab thì chỉ 1 hàng
+const splitRows = (tabs) => {
+  const half = Math.ceil(tabs.length / 2);
+  return [tabs.slice(0, half), tabs.slice(half)].filter((row) => row.length);
+};
+
 const formatTime = (iso) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -141,21 +147,28 @@ export default function ShippingOrdersPage() {
             className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
           />
         </label>
-        <div className="flex gap-2 overflow-x-auto">
-          {filterTabs(counts, group).map((f) => (
-            <button
-              key={f.label}
-              type="button"
-              aria-pressed={group === f.value}
-              onClick={() => setGroup(f.value)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                group === f.value ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
-              }`}
-            >
-              {f.label}
-              <span className={`ml-1 ${group === f.value ? 'opacity-80' : 'text-outline'}`}>{f.count}</span>
-            </button>
-          ))}
+        {/* Tab trạng thái xếp 2 hàng ngang (nửa đầu hàng trên), dài quá thì cùng cuộn ngang */}
+        <div className="overflow-x-auto">
+          <div className="flex w-max flex-col gap-2">
+            {splitRows(filterTabs(counts, group)).map((row, i) => (
+              <div key={i} className="flex gap-2">
+                {row.map((f) => (
+                  <button
+                    key={f.label}
+                    type="button"
+                    aria-pressed={group === f.value}
+                    onClick={() => setGroup(f.value)}
+                    className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      group === f.value ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
+                    }`}
+                  >
+                    {f.label}
+                    <span className={`ml-1 ${group === f.value ? 'opacity-80' : 'text-outline'}`}>{f.count}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
 
         {error ? (

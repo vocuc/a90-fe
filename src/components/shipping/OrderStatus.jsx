@@ -46,12 +46,15 @@ const GHN_STATUS = {
  * đơn đã gửi theo trạng thái GHN (mã cùng chữ gộp 1 tab). Đã gửi chưa có mã GHN -> "submitted", mã lạ -> "other".
  */
 export const ORDER_GROUPS = [
-  { key: ORDER_STATUS.READING, label: STATUS[ORDER_STATUS.READING].label },
+  // Thứ tự chủ shop chốt 2026-12-18: nháp, chờ lấy hàng, đang lấy hàng, đã gửi GHN, rồi các trạng thái còn lại
   { key: ORDER_STATUS.DRAFT, label: STATUS[ORDER_STATUS.DRAFT].label },
-  { key: ORDER_STATUS.FAILED, label: STATUS[ORDER_STATUS.FAILED].label },
+  { key: 'ready_to_pick', label: GHN_STATUS.ready_to_pick.label },
+  { key: 'picking', label: GHN_STATUS.picking.label },
   { key: 'submitted', label: STATUS[ORDER_STATUS.SUBMITTED].label },
+  { key: ORDER_STATUS.READING, label: STATUS[ORDER_STATUS.READING].label },
+  { key: ORDER_STATUS.FAILED, label: STATUS[ORDER_STATUS.FAILED].label },
   ...[
-    'ready_to_pick', 'picking', 'picked', 'storing', 'sorting', 'transporting', 'delivering', 'delivered', 'delivery_fail',
+    'picked', 'storing', 'sorting', 'transporting', 'delivering', 'delivered', 'delivery_fail',
     'waiting_to_return', 'returning', 'return_fail', 'returned', 'cancel', 'exception', 'lost', 'damage', 'scrap',
   ].map((key) => ({ key, label: GHN_STATUS[key].label })),
   { key: 'other', label: 'Trạng thái khác' },
