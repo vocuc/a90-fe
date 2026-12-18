@@ -138,7 +138,10 @@ ShippingOrder:
 }
 
 ---- 3.4. Xem lại và sửa đơn nháp (Bước 5) ----
-GET    /creator/shipping-orders?status=&phone=&page=&per_page=  (phone: so với các số cuối, đủ số thì khớp cả số) -> { data: ShippingOrder[], meta: { current_page, last_page, per_page, total } }
+GET    /creator/shipping-orders?status=&group=&phone=&page=&per_page=  (phone: so với các số cuối, đủ số thì khớp cả số) -> { data: ShippingOrder[], meta: { current_page, last_page, per_page, total }, counts: { all, <nhóm>: số đơn } }
+       group (2026-12-18): tab lọc theo trạng thái GHN, ShippingOrder::groups(): reading | draft | failed | submitted (đã gửi, chưa có mã GHN)
+       | nhóm GHN (mã cùng chữ gộp 1 nhóm như nhãn FE, ShippingOrder::GHN_GROUPS) | other (mã GHN lạ). counts đếm theo ô tìm SĐT,
+       không theo nhóm đang chọn, chỉ trả nhóm > 0, thứ tự cố định. FE: tab "Tất cả" mặc định + tab từng nhóm đang có đơn, kèm số.
 GET    /creator/shipping-orders/{id}                     -> { data: ShippingOrder }
 PUT    /creator/shipping-orders/{id}   (gửi trường nào sửa trường đó; chỉ khi draft | failed, khác -> 409 INVALID_STATE)
        Tỉnh / quận / phường gửi theo id / code, BE lấy tên từ danh mục GHN (sai -> 422). Đổi cấp trên mà không gửi
@@ -163,7 +166,7 @@ BE: app/Services/Shipping (GhnClient, GhnCatalog, ClaudeShippingOrderReader, Shi
 - StoreSettingsPage: thêm khối "Kết nối GHN" (Token, ShopId).
 - ShippingOrderNewPage: chọn địa chỉ cũ/mới (mặc định: địa chỉ cũ) + tải nhiều ảnh -> gọi parse -> chuyển sang trang sửa nháp.
 - ShippingOrderPage: ảnh bên trái, form bên phải (trường AI không chắc tô vàng), chọn ai trả ship, nút "Tạo đơn GHN".
-- ShippingOrdersPage: danh sách đơn (nháp / đã gửi / lỗi), mã đơn GHN, phí ship.
+- ShippingOrdersPage: danh sách đơn, tab lọc theo trạng thái GHN kèm số đơn (mặc định Tất cả), mã đơn GHN, phí ship.
 
 ---- 3.6b. Cập nhật trạng thái, tiền thu hộ, phí ship từ GHN (nút trên trang danh sách đơn) ----
 POST /creator/shipping-orders/sync-statuses -> { data: { total, updated, failed } }   (tối đa 10 lần / phút)

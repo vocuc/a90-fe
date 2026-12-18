@@ -41,6 +41,22 @@ const GHN_STATUS = {
   scrap: { label: 'Đã tiêu huỷ', icon: 'error', cls: 'bg-zinc-700 text-white' },
 };
 
+/**
+ * Tab lọc trang danh sách, cùng thứ tự với backend (ShippingOrder::groups()): đơn chưa gửi theo trạng thái của mình,
+ * đơn đã gửi theo trạng thái GHN (mã cùng chữ gộp 1 tab). Đã gửi chưa có mã GHN -> "submitted", mã lạ -> "other".
+ */
+export const ORDER_GROUPS = [
+  { key: ORDER_STATUS.READING, label: STATUS[ORDER_STATUS.READING].label },
+  { key: ORDER_STATUS.DRAFT, label: STATUS[ORDER_STATUS.DRAFT].label },
+  { key: ORDER_STATUS.FAILED, label: STATUS[ORDER_STATUS.FAILED].label },
+  { key: 'submitted', label: STATUS[ORDER_STATUS.SUBMITTED].label },
+  ...[
+    'ready_to_pick', 'picking', 'picked', 'storing', 'sorting', 'transporting', 'delivering', 'delivered', 'delivery_fail',
+    'waiting_to_return', 'returning', 'return_fail', 'returned', 'cancel', 'exception', 'lost', 'damage', 'scrap',
+  ].map((key) => ({ key, label: GHN_STATUS[key].label })),
+  { key: 'other', label: 'Trạng thái khác' },
+];
+
 /** ghnStatus: trạng thái vận chuyển bên GHN, có thì hiện thay cho "Đã gửi GHN". */
 export function OrderStatusBadge({ status, ghnStatus }) {
   const base = STATUS[status] ?? { label: status, icon: 'help', cls: 'bg-surface-container text-on-surface-variant' };

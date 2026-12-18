@@ -13,7 +13,8 @@ import client from './client';
  * GET    /shipping/ghn/wards?district_id=               -> { data: [{ code, name }] } (địa chỉ cũ)
  * GET    /shipping/ghn/wards?province_id=&address_type=new
  * POST   /creator/shipping-orders/parse                 -> 201 { data: ShippingOrder (status reading) }  (multipart images[], address_type)
- * GET    /creator/shipping-orders?status=&phone=&page=&per_page=   (phone: các số cuối hoặc cả số)
+ * GET    /creator/shipping-orders?group=&phone=&page=&per_page=    (phone: các số cuối hoặc cả số; group: tab lọc ORDER_GROUPS)
+ *        -> { data, meta, counts: { all, <group>: số đơn } }  (counts theo ô tìm SĐT, chỉ có nhóm > 0)
  * GET    /creator/shipping-orders/{id}
  * PUT    /creator/shipping-orders/{id}                  (gửi trường nào sửa trường đó; chỉ khi draft | failed, reading -> 409)
  * DELETE /creator/shipping-orders/{id}
@@ -153,12 +154,13 @@ export const fieldErrors = (err) =>
 /** Trường backend AI không chắc -> tên trường form (để tô vàng). */
 export const lowConfidence = (order) => new Set(order.lowConfidenceFields.map((f) => BACKEND_TO_FIELD[f] ?? f));
 
-export const listOrders = ({ page = 1, limit = 20, status, phone } = {}) =>
-  client.get('/creator/shipping-orders', { params: { page, per_page: limit, status, phone } }).then(({ data, meta }) => ({
+export const listOrders = ({ page = 1, limit = 20, group, phone } = {}) =>
+  client.get('/creator/shipping-orders', { params: { page, per_page: limit, group, phone } }).then(({ data, meta, counts }) => ({
     items: data.map(mapOrder),
     page: meta.current_page,
     lastPage: meta.last_page,
     total: meta.total,
+    counts: counts ?? {},
   }));
 
 export const getOrder = (id) => client.get(`/creator/shipping-orders/${id}`).then(({ data }) => mapOrder(data));

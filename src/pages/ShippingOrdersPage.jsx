@@ -6,17 +6,16 @@ import Icon from '../components/common/Icon';
 import CoverImage from '../components/common/CoverImage';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
 import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
-import { OrderStatusBadge } from '../components/shipping/OrderStatus';
+import { ORDER_GROUPS, OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
 import { ORDER_STATUS, isBeforePickup, listOrders, syncOrderStatuses } from '../api/shipping';
 
 const PAGE_SIZE = 20;
 
-const FILTERS = [
-  { value: undefined, label: 'Tất cả' },
-  { value: ORDER_STATUS.DRAFT, label: 'Nháp' },
-  { value: ORDER_STATUS.SUBMITTED, label: 'Đã gửi' },
-  { value: ORDER_STATUS.FAILED, label: 'Lỗi' },
+// Tab "Tất cả" (mặc định) + tab từng trạng thái đang có đơn, kèm số đơn. Tab đang chọn vẫn hiện dù về 0 đơn.
+const filterTabs = (counts, selected) => [
+  { value: undefined, label: 'Tất cả', count: counts.all ?? 0 },
+  ...ORDER_GROUPS.filter((g) => counts[g.key] || g.key === selected).map((g) => ({ value: g.key, label: g.label, count: counts[g.key] ?? 0 })),
 ];
 
 const formatTime = (iso) =>
@@ -36,11 +35,12 @@ const syncSummary = ({ total, updated, failed }) => {
 const receiver = (o) => [o.toName, o.toPhone].filter(Boolean).join(' · ') || 'Chưa có người nhận';
 const address = (o) => [o.toAddress, o.toWardName, o.toDistrictName, o.toProvinceName].filter(Boolean).join(', ');
 
-/** /shipping-orders: danh sách đơn GHN tạo từ ảnh (nháp / đã gửi / lỗi), mã đơn GHN, phí ship. */
+/** /shipping-orders: danh sách đơn GHN tạo từ ảnh, lọc theo trạng thái GHN (kèm số đơn), mã đơn GHN, phí ship. */
 export default function ShippingOrdersPage() {
   useSeo({ title: 'Đơn GHN', noindex: true });
   const navigate = useNavigate();
-  const [status, setStatus] = useState(undefined);
+  const [group, setGroup] = useState(undefined); // tab lọc, undefined = Tất cả
+  const [counts, setCounts] = useState({}); // giữ số của lần tải trước để tab không nháy khi đổi tab
   const [phoneInput, setPhoneInput] = useState('');
   const [phone, setPhone] = useState(undefined); // số đang tìm, undefined = không tìm
   useEffect(() => {
@@ -70,8 +70,8 @@ export default function ShippingOrdersPage() {
   };
 
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['shipping', 'orders', 'list', status ?? 'all', phone ?? ''],
-    queryFn: ({ pageParam }) => listOrders({ page: pageParam, limit: PAGE_SIZE, status, phone }),
+    queryKey: ['shipping', 'orders', 'list', group ?? 'all', phone ?? ''],
+    queryFn: ({ pageParam }) => listOrders({ page: pageParam, limit: PAGE_SIZE, group, phone }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
     // Còn đơn AI đang đọc ảnh thì tự cập nhật mỗi 5 giây
@@ -79,6 +79,10 @@ export default function ShippingOrdersPage() {
       q.state.data?.pages.some((p) => p.items.some((o) => o.status === ORDER_STATUS.READING)) ? POLL_INTERVAL : false,
   });
   const orders = data ? data.pages.flatMap((p) => p.items) : null;
+  const latestCounts = data?.pages[data.pages.length - 1]?.counts;
+  useEffect(() => {
+    if (latestCounts) setCounts(latestCounts);
+  }, [latestCounts]);
 
   return (
     <>
@@ -138,17 +142,18 @@ export default function ShippingOrdersPage() {
           />
         </label>
         <div className="flex gap-2 overflow-x-auto">
-          {FILTERS.map((f) => (
+          {filterTabs(counts, group).map((f) => (
             <button
               key={f.label}
               type="button"
-              aria-pressed={status === f.value}
-              onClick={() => setStatus(f.value)}
+              aria-pressed={group === f.value}
+              onClick={() => setGroup(f.value)}
               className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                status === f.value ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
+                group === f.value ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
               }`}
             >
               {f.label}
+              <span className={`ml-1 ${group === f.value ? 'opacity-80' : 'text-outline'}`}>{f.count}</span>
             </button>
           ))}
         </div>
