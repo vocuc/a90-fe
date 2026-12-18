@@ -18,7 +18,8 @@ import client from './client';
  * GET    /creator/shipping-orders/{id}
  * PUT    /creator/shipping-orders/{id}                  (gửi trường nào sửa trường đó; chỉ khi draft | failed, reading -> 409)
  * DELETE /creator/shipping-orders/{id}
- * POST   /creator/shipping-orders/sync-statuses         -> { data: { total, updated, failed } } (đơn đã gửi GHN trong 20 ngày)
+ * POST   /creator/shipping-orders/sync-statuses         -> 202 { data: tiến độ } xếp hàng cập nhật từng đơn (mọi đơn đã gửi GHN, trừ đã giao / hoàn / huỷ)
+ * GET    /creator/shipping-orders/sync-statuses         -> { data: { running, total, done, updated, failed, error } | null }
  * POST   /creator/shipping-orders/{id}/submit           { payment_type_id } -> đơn submitted | 422 GHN_ERROR (đơn failed)
  * PUT    /creator/shipping-orders/{id}/ghn              sửa đơn đã gửi GHN (trường như PUT trên) | 409 nếu đã lấy hàng
  *                                                       | 422 GHN_ERROR | 422 GHN_COD_NOT_UPDATED (chỉ tiền thu hộ bị từ chối)
@@ -34,8 +35,6 @@ export const MAX_COD = 50_000_000;
 
 // Tải lên tới 10 ảnh 10MB: không dùng timeout 15s mặc định
 const PARSE_TIMEOUT = 120_000;
-// Backend gọi GHN cho từng đơn trong 20 ngày gần đây, nhiều đơn sẽ lâu hơn 15s
-const SYNC_TIMEOUT = 120_000;
 // Sửa / huỷ đơn đã gửi: backend gọi GHN vài lần liên tiếp
 const GHN_ACTION_TIMEOUT = 90_000;
 
@@ -199,6 +198,9 @@ export const submitOrder = (id, paymentTypeId) =>
 
 export const deleteOrder = (id) => client.delete(`/creator/shipping-orders/${id}`);
 
-/** Backend lấy lại trạng thái, tiền thu hộ, phí ship từ GHN cho các đơn đã gửi trong 20 ngày gần đây và lưu vào DB. */
+/** Xếp hàng lấy lại trạng thái, tiền thu hộ, phí ship từ GHN; backend làm lần lượt từng đơn. Trả về tiến độ. */
 export const syncOrderStatuses = () =>
-  client.post('/creator/shipping-orders/sync-statuses', null, { timeout: SYNC_TIMEOUT }).then(({ data }) => data);
+  client.post('/creator/shipping-orders/sync-statuses').then(({ data }) => data);
+
+/** Tiến độ lượt cập nhật đang chạy / vừa xong, null = không có. */
+export const getSyncProgress = () => client.get('/creator/shipping-orders/sync-statuses').then(({ data }) => data ?? null);

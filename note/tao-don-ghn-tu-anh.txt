@@ -169,12 +169,16 @@ BE: app/Services/Shipping (GhnClient, GhnCatalog, ClaudeShippingOrderReader, Shi
 - ShippingOrdersPage: danh sách đơn, tab lọc theo trạng thái GHN kèm số đơn (mặc định Tất cả), mã đơn GHN, phí ship.
 
 ---- 3.6b. Cập nhật trạng thái, tiền thu hộ, phí ship từ GHN (nút trên trang danh sách đơn) ----
-POST /creator/shipping-orders/sync-statuses -> { data: { total, updated, failed } }   (tối đa 10 lần / phút)
-    BE lấy các đơn status submitted có submitted_at trong 20 ngày gần đây, gọi GET GHN /v2/shipping-order/detail
+POST /creator/shipping-orders/sync-statuses -> 202 { data: { running, total, done, updated, failed, error } }   (tối đa 10 lần / phút)
+GET  /creator/shipping-orders/sync-statuses -> tiến độ như trên, null = không có lượt nào gần đây (FE hỏi lại mỗi 3 giây)
+    Chạy ở queue (job SyncShippingOrder), lần lượt từng đơn, cả hệ thống chỉ 1 đơn một lúc. Đang chạy mà bấm nữa thì không xếp thêm.
+    BE lấy mọi đơn status submitted (không giới hạn ngày, từ 2026-12-18) trừ ghn_status delivered / returned / cancel, gọi GET GHN /v2/shipping-order/detail
     cho từng đơn và lưu vào cột ghn_status (trả về trong ShippingOrder.ghn_status). Cột status của a51 giữ nguyên.
     Lấy luôn cod_amount (từ detail) và shipping_fee (từ /v2/shipping-order/soc); GHN không trả thì giữ số cũ.
     updated = số đơn có thay đổi bất kỳ.
-    Vài đơn lỗi -> vẫn lưu các đơn còn lại, đếm vào failed. Tất cả đều lỗi -> 422 GHN_ERROR.
+    Không bấm thì tự cập nhật: lệnh shipping:sync-statuses (scheduler, mỗi 5 phút) lấy các shop đã 2 giờ chưa cập nhật,
+    tính từ lần cập nhật cuối của shop (bấm tay hoặc tự động).
+    Vài đơn lỗi -> vẫn lưu các đơn còn lại, đếm vào failed. Tất cả đều lỗi -> error = lời báo của GHN.
 
 ---- 3.6c. Sửa / huỷ đơn đã gửi GHN (2026-12-14) ----
 Hiện ở danh sách và trang chi tiết. "Sửa đơn" / "Huỷ đơn": chờ lấy hàng + đang lấy hàng

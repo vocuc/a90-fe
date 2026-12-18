@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
 import Icon from '../components/common/Icon';
@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback'
 import CancelOrderDialog from '../components/shipping/CancelOrderDialog';
 import { ORDER_GROUPS, OrderStatusBadge } from '../components/shipping/OrderStatus';
 import { formatVnd } from '../utils/format';
-import { ORDER_STATUS, isBeforePickup, listOrders, syncOrderStatuses } from '../api/shipping';
+import { ORDER_STATUS, getSyncProgress, isBeforePickup, listOrders, syncOrderStatuses } from '../api/shipping';
 
 const PAGE_SIZE = 20;
 
@@ -28,13 +28,15 @@ const formatTime = (iso) =>
   new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const POLL_INTERVAL = 5000;
+const SYNC_POLL_INTERVAL = 3000;
+const SYNC_KEY = ['shipping', 'orders', 'sync'];
 
 // Gõ ít nhất 3 số mới tìm, dừng tay một chút mới gọi API
 const MIN_PHONE_DIGITS = 3;
 const SEARCH_DELAY = 300;
 
 const syncSummary = ({ total, updated, failed }) => {
-  if (!total) return 'Không có đơn nào gửi GHN trong 20 ngày gần đây.';
+  if (!total) return 'Không còn đơn nào cần cập nhật: các đơn gửi GHN đều đã giao, đã hoàn hoặc đã huỷ.';
   return `Đã kiểm tra ${total} đơn, có ${updated} đơn thay đổi${failed ? `, ${failed} đơn không lấy được` : ''}.`;
 };
 
@@ -56,22 +58,45 @@ export default function ShippingOrdersPage() {
   }, [phoneInput]);
   const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/tools'));
   const queryClient = useQueryClient();
-  const [syncing, setSyncing] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [syncNotice, setSyncNotice] = useState(null); // { text, isError }
   const [cancelling, setCancelling] = useState(null); // đơn đang mở hộp thoại huỷ
   const closeCancel = useCallback(() => setCancelling(null), []);
 
+  // Backend cập nhật lần lượt từng đơn ở hàng đợi: hỏi tiến độ tới khi xong (cả lượt máy tự chạy)
+  const { data: progress } = useQuery({
+    queryKey: SYNC_KEY,
+    queryFn: getSyncProgress,
+    refetchInterval: (q) => (q.state.data?.running ? SYNC_POLL_INTERVAL : false),
+  });
+  const running = !!progress?.running;
+  const syncing = starting || running;
+
+  const finishSync = useCallback(
+    (result) => {
+      if (result) setSyncNotice({ text: result.error ?? syncSummary(result), isError: !!result.error });
+      queryClient.invalidateQueries({ queryKey: ['shipping', 'orders', 'list'] });
+    },
+    [queryClient],
+  );
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running) finishSync(progress);
+    wasRunning.current = running;
+  }, [running, progress, finishSync]);
+
   const syncStatuses = async () => {
-    setSyncing(true);
+    setStarting(true);
     setSyncNotice(null);
     try {
+      await queryClient.cancelQueries({ queryKey: SYNC_KEY });
       const result = await syncOrderStatuses();
-      setSyncNotice({ text: syncSummary(result), isError: false });
-      await queryClient.invalidateQueries({ queryKey: ['shipping', 'orders', 'list'] });
+      queryClient.setQueryData(SYNC_KEY, result);
+      if (!result.running) finishSync(result); // không có đơn nào cần cập nhật
     } catch (err) {
       setSyncNotice({ text: err.message, isError: true });
     } finally {
-      setSyncing(false);
+      setStarting(false);
     }
   };
 
@@ -107,12 +132,12 @@ export default function ShippingOrdersPage() {
           onClick={syncStatuses}
           disabled={syncing}
           aria-label="Cập nhật từ GHN"
-          title="Lấy trạng thái, phí ship, tiền thu hộ mới nhất từ GHN cho các đơn trong 20 ngày gần đây"
+          title="Lấy trạng thái, phí ship, tiền thu hộ mới nhất từ GHN cho mọi đơn chưa giao xong, chưa hoàn, chưa huỷ. Không bấm thì 2 tiếng tự cập nhật một lần"
           className="flex h-8 shrink-0 items-center gap-1 rounded-lg bg-surface-container px-2 text-xs font-bold text-primary hover:bg-primary-fixed/60 disabled:opacity-60 sm:px-3"
         >
           <Icon name={syncing ? 'progress_activity' : 'sync'} className={`text-base ${syncing ? 'animate-spin' : ''}`} />
           {/* Màn hình nhỏ không đủ chỗ cho cả 2 nút có chữ */}
-          <span className="hidden sm:inline">{syncing ? 'Đang cập nhật...' : 'Cập nhật từ GHN'}</span>
+          <span className="hidden sm:inline">{syncing ? `Đang cập nhật${running ? ` ${progress.done}/${progress.total}` : '...'}` : 'Cập nhật từ GHN'}</span>
         </button>
         <Link
           to="/shipping-orders/new"
