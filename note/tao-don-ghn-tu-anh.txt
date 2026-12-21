@@ -126,6 +126,8 @@ ShippingOrder:
   raw_address,                      (địa chỉ nguyên văn AI đọc được, để người dùng đối chiếu)
   item_name,                        (mặc định "Hàng hóa dịch vụ")
   cod_amount,                       (tiền hàng ghi trong ảnh, VND, KHÔNG gồm phí ship)
+  insurance_value,                  (2026-12-21: giá trị hàng hoá khai với GHN, VND, tối đa 5 triệu. null = nháp chưa sửa, lấy theo
+                                     cod_amount (tối đa 5 triệu); gửi GHN xong thì chốt số, đơn gửi trước ngày này = 0)
   weight,                           (gram, mặc định 2000)
   required_note,                    (mặc định CHOXEMHANGKHONGTHU)
   payment_type_id,                  (1 = shop trả ship, 2 = khách trả ship; null khi còn nháp)

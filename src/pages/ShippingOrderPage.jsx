@@ -14,6 +14,7 @@ import { formatVnd } from '../utils/format';
 import {
   ADDRESS_TYPES,
   MAX_COD,
+  MAX_INSURANCE,
   MAX_WEIGHT,
   ORDER_STATUS,
   PAYMENT_TYPES,
@@ -46,6 +47,7 @@ const FORM_FIELDS = [
   'toWardCode',
   'itemName',
   'codAmount',
+  'insuranceValue',
   'weight',
   'requiredNote',
   'note',
@@ -199,6 +201,7 @@ function SubmittedSummary({ order, onEdit, onCancel }) {
     ['Người nhận', `${order.toName} · ${order.toPhone}`],
     ['Địa chỉ', [order.toAddress, order.toWardName, order.toDistrictName, order.toProvinceName].filter(Boolean).join(', ')],
     ['Thu hộ (COD)', formatVnd(order.codAmount)],
+    ['Giá trị hàng hoá', formatVnd(order.insuranceValue ?? 0)],
     ['Ai trả ship', PAYMENT_TYPES.find((p) => p.value === order.paymentTypeId)?.label ?? '—'],
     ['Gửi lúc', formatTime(order.submittedAt)],
   ];
@@ -561,6 +564,21 @@ export default function ShippingOrderPage() {
                       onChange={(e) => setField('codAmount', Math.min(Number(digits(e.target.value) || 0), MAX_COD))}
                     />
                   </Highlight>
+                  <TextField
+                    label="Giá trị hàng hoá (VND)"
+                    icon="verified_user"
+                    inputMode="numeric"
+                    disabled={disabled}
+                    hint={
+                      editingGhn
+                        ? 'GHN dựa vào số này để đền bù khi mất, hỏng hàng. Tối đa 5.000.000đ. Đổi tiền thu hộ thì số này không tự đổi theo.'
+                        : 'GHN dựa vào số này để đền bù khi mất, hỏng hàng. Tối đa 5.000.000đ. Mặc định bằng tiền thu hộ.'
+                    }
+                    // Chưa sửa ('') thì hiện theo tiền thu hộ
+                    value={formatMoney(form.insuranceValue === '' ? Math.min(Number(form.codAmount) || 0, MAX_INSURANCE) : form.insuranceValue)}
+                    error={errors.insuranceValue}
+                    onChange={(e) => setField('insuranceValue', Math.min(Number(digits(e.target.value) || 0), MAX_INSURANCE))}
+                  />
                   <TextField
                     label="Khối lượng (gram)"
                     icon="scale"

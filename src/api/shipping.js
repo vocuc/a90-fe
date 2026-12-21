@@ -32,6 +32,8 @@ export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // Backend chặn dưới 20kg (GHN service_type_id = 2) và COD tối đa 50 triệu
 export const MAX_WEIGHT = 19999;
 export const MAX_COD = 50_000_000;
+// Giá trị hàng hoá khai với GHN tối đa (ShippingOrder::MAX_INSURANCE)
+export const MAX_INSURANCE = 5_000_000;
 
 // Tải lên tới 10 ảnh 10MB: không dùng timeout 15s mặc định
 const PARSE_TIMEOUT = 120_000;
@@ -113,6 +115,8 @@ const mapOrder = (o) => ({
   rawAddress: o.raw_address ?? '',
   itemName: o.item_name ?? '',
   codAmount: o.cod_amount ?? 0,
+  // null = đơn nháp chưa sửa, lấy theo tiền thu hộ
+  insuranceValue: o.insurance_value ?? null,
   weight: o.weight,
   requiredNote: o.required_note,
   paymentTypeId: o.payment_type_id,
@@ -139,6 +143,7 @@ export const FIELD_NAMES = {
   toWardCode: 'to_ward_code',
   itemName: 'item_name',
   codAmount: 'cod_amount',
+  insuranceValue: 'insurance_value',
   weight: 'weight',
   requiredNote: 'required_note',
   paymentTypeId: 'payment_type_id',
