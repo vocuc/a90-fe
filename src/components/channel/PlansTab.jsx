@@ -320,7 +320,9 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
           {formatDateTime(item.scheduled_at)} · {item.sample_name} · {item.format === 'video' ? 'Video' : hasPostImages
             ? `${postImages.length} ảnh`
             : item.outfit
-            ? `Tạo lô phối đồ ${item.outfit.count} ảnh khi duyệt`
+            ? item.outfit.shoes
+              ? 'Vẽ bìa 4 cô + 4 trang giày khi duyệt'
+              : `Tạo lô phối đồ ${item.outfit.count} ảnh khi duyệt`
             : item.product_batch
               ? `Tạo lô ảnh "${item.product_batch.product_name ?? `sản phẩm #${item.product_batch.product_id}`}" khi duyệt`
               : `${item.images.length} ảnh`}
@@ -351,6 +353,16 @@ function PlanItem({ channelId, planId, item, canCancel, canEdit }) {
         )}
         {!item.outfit?.picks?.length && item.outfit?.tags?.length > 0 && (
           <p className="truncate text-[11px] text-on-surface-variant">Tìm outfit theo: {item.outfit.tags.map((t) => `#${t}`).join(' ')}</p>
+        )}
+        {/* "Chọn giày theo Gu" kiểu mới (2026-12-21): chữ in lên 4 trang giày */}
+        {item.outfit?.shoes?.length > 0 && (
+          <ol className="list-decimal space-y-0.5 pl-4 text-[11px] text-on-surface-variant">
+            {item.outfit.shoes.map((s) => (
+              <li key={s.product_id} className="break-words">
+                <span className="font-semibold">{s.name}</span>: {s.reason}
+              </li>
+            ))}
+          </ol>
         )}
         {item.outfit?.labels?.length > 0 && (
           <p className="line-clamp-2 text-[11px] text-on-surface-variant">Nhãn ảnh: {item.outfit.labels.join(' · ')}</p>

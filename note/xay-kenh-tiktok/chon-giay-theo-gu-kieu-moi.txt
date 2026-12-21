@@ -1,0 +1,30 @@
+CHỌN GIÀY THEO GU - KIỂU MỚI (ĐÃ CODE TRÊN MÁY 2026-12-21, CHƯA DEPLOY; đặc tả: bai-viet-mau/shoe_by_style.txt)
+======================================================================
+Ngày: 2026-12-21. Bài làm tay để thử: A51 bài #3582, lô #2773 (4 sneaker 193, 73, 190, 192).
+Ảnh mẫu: D:\FlowKit\xay-kenh\du-lieu\bai-thu\gu-ong-rong\bai\1.jpg ... 5.jpg
+
+1. BÀI TRÔNG THẾ NÀO
+Cũ:  bìa = ảnh 1 đôi giày; 4 đôi x 2 slide = 9 ảnh.
+Mới: bìa = hội 4 cô cùng gu, mỗi cô mang 1 đôi trong bài; sau đó mỗi đôi 1 trang giày = 5 ảnh (CỐ ĐỊNH 4 đôi, chốt 21/12).
+Trang giày: ảnh đã có của kênh + số thứ tự + tên màu + 1 câu lý do. Trang cuối thêm "Nàng chọn đôi số mấy?".
+
+2. PHẢI SỬA
+a) A51 backend (PostSamples, ChannelPlanService, ImageBatch): đúng 4 sản phẩm; lô chỉ vẽ 1 ảnh bìa thay vì 4 ảnh outfit;
+   nhận tên màu + câu lý do từng đôi; content-worker nộp 1 + số đôi ảnh.
+b) Worker phối đồ: vẽ 1 ảnh nhóm 4 cô, kèm ảnh giày thật của cả 4 đôi; chừa khoảng trống trên đầu cho chữ.
+c) Content-worker (shoe_by_style.py, bia.py): in chữ bìa + trang giày kiểu mới.
+d) Mẫu bìa A51 #5: màu cam #FF8A3D, bỏ dòng phụ, thêm chỉnh vị trí chữ (cách mép trên 4%), cỡ chữ 60%
+   (bìa đã chốt ghi 58% nhưng bia.py tự nâng lên 60%, nên không cần sửa mức chặn).
+e) Lệnh lập kế hoạch (SKILL.md) + đặc tả shoe_by_style.txt: hook gọn 2 dòng, viết tên màu + câu lý do.
+
+3. RỦI RO
+- Giày trên bìa vẽ sai: bài thử phải sửa tay 1 đôi. Cần bước so giày bìa với ảnh thật; sai thì vẽ lại tối đa 2 lần,
+  vẫn sai thì báo lỗi, không tự đăng.
+
+4. THỨ TỰ (đề xuất)
+Đăng bài thử -> chờ 4 ngày -> so với kiểu cũ (view trung bình 254) về view, vuốt ảnh 2, lưu, bình luận -> hơn rõ mới code.
+ĐÃ CHỐT 21/12: sửa thẳng dạng shoe_by_style cũ, không làm dạng riêng. Deploy: content-worker, worker phối đồ trước; A51 và lệnh lập kế hoạch sau.
+
+5. CẦN CHỦ SHOP CHỐT
+- ĐÃ CHỐT 21/12: cố định 4 đôi; vẽ thử bìa vài gu trước (xay-kenh\du-lieu\bai-thu\bia-4-gu).
+- Còn chờ: xem bìa thử + số liệu bài #3582 rồi mới sửa code.

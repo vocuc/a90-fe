@@ -1,3 +1,31 @@
+BÀI VIẾT MẪU: CHỌN GIÀY THEO GU (shoe_by_style) - KIỂU MỚI
+======================================================================
+Ngày: 2026-12-21 (người dùng chốt, sửa thẳng dạng cũ). Bài lên lịch trước đó vẫn dựng theo KIỂU CŨ ở nửa dưới file.
+
+1. BÀI TRÔNG THẾ NÀO: 5 ảnh
+- Ảnh 1, bìa: 4 cô bạn cùng gu, mỗi cô đi 1 đôi trong bài. Hook chữ tạp chí ở trên cùng (màu + nhãn theo mẫu bìa, cỡ tối đa 60%,
+  không có dòng phụ).
+- Ảnh 2-5: mỗi đôi 1 trang = ảnh có sẵn của kênh + số trong vòng trắng + tên màu + 1 câu lý do. Trang cuối: "Nàng chọn đôi số mấy?".
+
+2. LỆNH GỬI
+outfit = { gu, scene, shoes: ĐÚNG 4 x { product_id, name <= 22, reason <= 50, look <= 300, ref? } }, thứ tự = trái sang phải.
+Không gửi count / product_ids / tags / texts / picks / images. Hook <= 32 ký tự, hỏi món đồ cả 4 cô mặc.
+
+3. A51
+- Lô phối đồ outfit_mode = style_cover, chỉ 1 ảnh. Nội dung ở image_batches.outfit_spec (migration 2026_12_21_110000).
+- Kiểm: đúng 4 sản phẩm khác nhau, có tag kieu + ảnh của kênh, name không trùng. Ảnh trang giày chốt ngay lúc lập kế hoạch.
+- Kiểu cũ / mới xét theo LÔ (outfit_mode style / style_cover), không theo bài viết mẫu.
+
+4. WORKER PHỐI ĐỒ (tao-anh/phoi-do/v2/bia_gu.py + skill /bia-gu)
+Claude xem ảnh thật rồi tả 4 đôi -> ChatGPT vẽ -> Claude soi từng đôi. Sai thì vẽ lại kèm lời sửa, tối đa 2 lần; vẫn sai: báo lỗi
+COVER_SHOES_WRONG, bài không được đăng, chủ shop bấm tạo lại ảnh. Tóc chạm vùng chữ thì tự hạ người xuống.
+
+5. CONTENT-WORKER (content-worker/dang/gu_bon_co.py): job có request.shoe_pages -> dựng 5 ảnh 1728x2304.
+
+
+======================================================================
+KIỂU CŨ (bài lên lịch trước 2026-12-21)
+======================================================================
 BÀI VIẾT MẪU: CHỌN GIÀY THEO GU (shoe_by_style)
 ======================================================================
 
