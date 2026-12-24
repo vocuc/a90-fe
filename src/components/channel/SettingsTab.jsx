@@ -149,9 +149,9 @@ export default function SettingsTab({ channel }) {
           error={errors.requirements} placeholder={'Viết luôn giọng văn, cách xưng hô vào đây. Ví dụ:\n- Luôn gọi người xem là các nàng\n- Không dùng icon cuối tiêu đề'}
           hint="AI luôn làm theo trong mọi bài." />
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-on-surface">Kho hashtag (AI chọn tối đa {limits.ai_hashtags} hashtag trong kho)</p>
+          <p className="text-xs font-semibold text-on-surface">Kho hashtag cho bài tạo tay (AI chọn tối đa {limits.ai_hashtags} hashtag trong kho)</p>
           <HashtagInput value={form.hashtags} onChange={(next) => change({ hashtags: next })} max={limits.hashtags} error={errors.hashtags}
-            hint="Nhấn Enter hoặc dấu phẩy để thêm. Để trống thì bài không có hashtag." />
+            hint="Nhấn Enter hoặc dấu phẩy để thêm. Để trống thì bài tạo tay không có hashtag. Bài trong kế hoạch không dùng kho này, AI tự viết hashtag theo từng bài." />
           {fromProducts.length > 0 && (
             <button type="button" onClick={() => change({ hashtags: [...form.hashtags, ...fromProducts].slice(0, limits.hashtags) })}
               className="flex items-center gap-1 text-xs font-bold text-primary hover:underline">
