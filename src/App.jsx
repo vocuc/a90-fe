@@ -32,6 +32,7 @@ import BatchNewPage from './pages/BatchNewPage';
 import BatchAutoPage from './pages/BatchAutoPage';
 import BatchPage from './pages/BatchPage';
 import ProductsPage from './pages/ProductsPage';
+import InventoryPage from './pages/InventoryPage';
 import ProductResourcesPage from './pages/ProductResourcesPage';
 import CreativeGroupsPage from './pages/CreativeGroupsPage';
 import VideoTemplatesPage from './pages/VideoTemplatesPage';
@@ -78,6 +79,8 @@ export default function App() {
           <Route path="seller/items" element={<ProductsPage />} />
           {/* Tài nguyên của 1 sản phẩm: ảnh / phối đồ / video, lọc theo kênh */}
           <Route path="seller/items/:id/resources" element={<ProductResourcesPage />} />
+          {/* Tồn kho: ảnh giày trong kho, ô / size / SKU (note/ton-kho.txt) */}
+          <Route path="seller/inventory" element={<InventoryPage />} />
           <Route path="seller/creative-groups" element={<CreativeGroupsPage />} />
           {/* Template prompt: các block ghép thành prompt dùng chung cho nhiều Creative (note/template-prompt.txt) */}
           <Route path="seller/prompt-templates" element={<PromptTemplatesPage />} />

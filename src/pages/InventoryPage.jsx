@@ -1,0 +1,281 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import useSeo from '../hooks/useSeo';
+import Icon from '../components/common/Icon';
+import BackButton from '../components/common/BackButton';
+import CoverImage from '../components/common/CoverImage';
+import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
+import InventoryDialog from '../components/inventory/InventoryDialog';
+import { useCreatorProfile } from '../hooks/creatorQueries';
+import { IMAGE_MAX_MB, IMAGE_TYPES, INVENTORY_KEY, READ_STATUS, listInventories, uploadInventory } from '../api/inventory';
+
+const POLL_INTERVAL = 4000;
+const SEARCH_DELAY = 300;
+const VIEWS = [
+  { value: 'stock', label: 'Trong kho' },
+  { value: 'duplicate', label: 'Trùng SKU' },
+  { value: 'review', label: 'Cần xem lại' },
+  { value: 'sold', label: 'Đã bán' },
+];
+const EMPTY = {
+  stock: 'Chưa có ảnh nào trong kho.',
+  duplicate: 'Không có SKU nào bị trùng.',
+  review: 'Không có ảnh nào cần xem lại.',
+  sold: 'Chưa có đôi nào đã bán.',
+};
+
+const chipCls = (active) =>
+  `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+    active ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
+  }`;
+
+function InventoryCard({ item, onOpen, onTag }) {
+  const reading = item.readStatus === READ_STATUS.READING;
+  const border = item.isDuplicate ? 'border-error' : item.readStatus === READ_STATUS.REVIEW ? 'border-amber-300' : 'border-outline-variant/40';
+  return (
+    <li className={`overflow-hidden rounded-2xl border ${border} bg-surface-container-lowest`}>
+      <button type="button" onClick={onOpen} className="relative block aspect-[3/4] w-full bg-surface-container" aria-label={`Xem ảnh SKU ${item.sku || 'chưa có'}`}>
+        <CoverImage src={item.thumbUrl} alt="" className={`size-full ${item.soldAt ? 'opacity-60' : ''}`} />
+        <span className="absolute left-2 top-2 flex flex-col items-start gap-1 text-[11px] font-bold">
+          {item.isDuplicate && <span className="rounded-md bg-error px-1.5 py-0.5 text-on-error">Trùng SKU {item.sku}</span>}
+          {item.readStatus === READ_STATUS.REVIEW && <span className="rounded-md bg-amber-400 px-1.5 py-0.5 text-black">Cần xem lại</span>}
+          {item.soldAt && <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-white">Đã bán</span>}
+        </span>
+      </button>
+      <div className="space-y-1 p-2.5">
+        {reading ? (
+          <p className="flex items-center gap-1 text-xs font-semibold text-on-surface-variant">
+            <Icon name="progress_activity" className="animate-spin text-base" />
+            Đang đọc ảnh
+          </p>
+        ) : (
+          <p className="text-xs text-on-surface-variant">
+            SKU <b className="text-on-surface">{item.sku || '?'}</b> · Size <b className="text-on-surface">{item.size || '?'}</b> · Ô{' '}
+            <b className="text-on-surface">{item.slot || '?'}</b>
+          </p>
+        )}
+        {item.readNote && <p className="line-clamp-2 text-[11px] text-amber-800">{item.readNote}</p>}
+        {!!item.hashtags.length && (
+          <p className="flex flex-wrap gap-x-1.5">
+            {item.hashtags.map((tag) => (
+              <button key={tag} type="button" onClick={() => onTag(`#${tag}`)} className="py-0.5 text-[11px] font-semibold text-primary hover:underline">
+                #{tag}
+              </button>
+            ))}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** /seller/inventory (Công cụ > Quản lý tồn kho): ảnh giày trong kho, tải thêm ảnh, trùng SKU, lọc size (note/ton-kho.txt). */
+export default function InventoryPage() {
+  useSeo({ title: 'Quản lý tồn kho', noindex: true });
+  const queryClient = useQueryClient();
+  const { hasProfile, meLoaded } = useCreatorProfile();
+  const inputRef = useRef(null);
+  const [view, setView] = useState('stock');
+  const [sizes, setSizes] = useState([]);
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+  const [openItem, setOpenItem] = useState(null);
+  const [upload, setUpload] = useState(null); // { done, total }
+  const [failed, setFailed] = useState([]); // [{ name, message }]
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQ(text.trim()), SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: [...INVENTORY_KEY, view, sizes, q],
+    queryFn: ({ pageParam }) => listInventories({ page: pageParam, view, sizes, q }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+    enabled: hasProfile,
+    refetchInterval: (query) => (query.state.data?.pages[0]?.counts.reading ? POLL_INTERVAL : false),
+  });
+  const latest = data?.pages[0];
+  const counts = latest?.counts;
+  // Thêm ảnh lúc đang mở trang sau có thể làm 1 đôi hiện ở 2 trang
+  const items = data ? [...new Map(data.pages.flatMap((p) => p.items).map((i) => [i.id, i])).values()] : null;
+  // Size đang chọn mà vừa hết hàng vẫn hiện để bỏ chọn được
+  const sizeOptions = [...(latest?.sizes ?? []), ...sizes.filter((s) => !latest?.sizes.some((o) => o.size === s)).map((size) => ({ size, count: 0 }))];
+  const reload = useCallback(() => queryClient.invalidateQueries({ queryKey: INVENTORY_KEY }), [queryClient]);
+  const closeDialog = useCallback(() => setOpenItem(null), []);
+
+  const addFiles = async (fileList) => {
+    const files = Array.from(fileList ?? []);
+    if (!files.length) return;
+    const errors = [];
+    setFailed([]);
+    setUpload({ done: 0, total: files.length });
+    for (const [i, file] of files.entries()) {
+      if (!IMAGE_TYPES.includes(file.type) || file.size > IMAGE_MAX_MB * 1024 * 1024) {
+        errors.push({ name: file.name, message: `chỉ nhận JPG, PNG, WebP tối đa ${IMAGE_MAX_MB}MB` });
+      } else {
+        try {
+          await uploadInventory(file);
+        } catch (err) {
+          errors.push({ name: file.name, message: err.errors?.['images.0'] ?? err.message });
+        }
+      }
+      setUpload({ done: i + 1, total: files.length });
+    }
+    setUpload(null);
+    setFailed(errors);
+    setView('stock');
+    reload();
+  };
+
+  const toggleSize = (size) => setSizes((prev) => (prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]));
+
+  const addButton = (
+    <button
+      type="button"
+      onClick={() => inputRef.current?.click()}
+      disabled={!!upload}
+      className="flex h-8 items-center gap-1 rounded-lg bg-primary-container px-3 text-xs font-bold text-on-primary hover:bg-primary disabled:opacity-60"
+    >
+      <Icon name={upload ? 'progress_activity' : 'add_photo_alternate'} className={`text-base ${upload ? 'animate-spin' : ''}`} />
+      {upload ? `Đang tải ${upload.done}/${upload.total}` : 'Thêm ảnh'}
+    </button>
+  );
+
+  return (
+    <>
+      <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
+        <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
+        <h1 className="flex-1 text-base font-bold text-on-surface">Quản lý tồn kho</h1>
+        {hasProfile && <span className="mr-2">{addButton}</span>}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={IMAGE_TYPES.join(',')}
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            addFiles(e.target.files);
+            e.target.value = '';
+          }}
+        />
+      </header>
+
+      <section className="space-y-3 p-4 lg:py-6">
+        {!meLoaded ? (
+          <Skeleton className="h-24 w-full" />
+        ) : !hasProfile ? (
+          <EmptyState icon="storefront" message="Bạn cần tạo cửa hàng trước khi quản lý tồn kho.">
+            <Link to="/seller/settings" className="text-sm font-bold text-primary hover:underline">
+              Tạo cửa hàng
+            </Link>
+          </EmptyState>
+        ) : (
+          <>
+            {!!failed.length && (
+              <div role="alert" className="rounded-xl bg-error-container/60 px-3 py-2 text-xs text-on-error-container">
+                <b>{failed.length} ảnh chưa tải lên được:</b>
+                <ul>
+                  {failed.map((f, i) => (
+                    <li key={i}>
+                      {f.name}: {f.message}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!counts?.duplicate && view !== 'duplicate' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setView('duplicate');
+                  setSizes([]);
+                  setText('');
+                }}
+                className="flex w-full items-center gap-2 rounded-xl bg-error-container/60 px-3 py-2.5 text-left text-xs font-semibold text-on-error-container"
+              >
+                <Icon name="warning" className="text-base" />
+                <span className="flex-1">Có {counts.duplicate} ảnh trùng SKU, cần sửa lại.</span>
+                <span className="font-bold underline">Xem</span>
+              </button>
+            )}
+            {!!counts?.reading && !latest.readerOnline && (
+              <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Máy đọc ảnh đang tắt. {counts.reading} ảnh đang chờ, bật máy lên sẽ tự đọc tiếp. Bạn cũng có thể bấm vào ảnh để tự nhập.
+              </p>
+            )}
+
+            <div className="flex gap-2 overflow-x-auto">
+              {VIEWS.map((v) => (
+                <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setView(v.value)} className={chipCls(view === v.value)}>
+                  {v.label} <span className="opacity-75">{counts?.[v.value] ?? ''}</span>
+                </button>
+              ))}
+            </div>
+            <label className="flex h-10 items-center gap-2 rounded-xl bg-surface-container-low px-3 focus-within:ring-2 focus-within:ring-primary-container/30 sm:max-w-sm">
+              <Icon name="search" className="text-lg text-outline" />
+              <input
+                type="search"
+                maxLength={100}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Tìm SKU, số ô hoặc #sku01"
+                aria-label="Tìm trong tồn kho"
+                className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
+              />
+            </label>
+            {!!sizeOptions.length && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo size">
+                <span className="text-xs font-bold text-on-surface">Size</span>
+                {sizeOptions.map((s) => (
+                  <button key={s.size} type="button" aria-pressed={sizes.includes(s.size)} onClick={() => toggleSize(s.size)} className={chipCls(sizes.includes(s.size))}>
+                    {s.size} <span className="opacity-75">({s.count})</span>
+                  </button>
+                ))}
+                {!!sizes.length && (
+                  <button type="button" onClick={() => setSizes([])} className="px-1 py-1.5 text-xs font-bold text-primary hover:underline">
+                    Bỏ lọc
+                  </button>
+                )}
+              </div>
+            )}
+
+            {error && !items ? (
+              <ErrorState error={error} onRetry={refetch} />
+            ) : !items ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-[3/4]" />
+                ))}
+              </div>
+            ) : !items.length ? (
+              <EmptyState icon="inventory_2" message={q || sizes.length ? 'Không có đôi nào khớp bộ lọc.' : EMPTY[view]}>
+                {view === 'stock' && !q && !sizes.length && <div className="mt-2">{addButton}</div>}
+              </EmptyState>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {items.map((item) => (
+                  <InventoryCard key={item.id} item={item} onOpen={() => setOpenItem(item)} onTag={setText} />
+                ))}
+              </ul>
+            )}
+            {hasNextPage && (
+              <button
+                type="button"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="mx-auto flex h-9 items-center rounded-lg px-4 text-sm font-bold text-primary hover:bg-surface-container disabled:opacity-60"
+              >
+                {isFetchingNextPage ? 'Đang tải...' : 'Xem thêm'}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+      {openItem && <InventoryDialog key={openItem.id} item={openItem} onClose={closeDialog} onChanged={reload} />}
+    </>
+  );
+}

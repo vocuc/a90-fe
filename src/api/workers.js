@@ -34,6 +34,7 @@ export const WORKER_FUNCTIONS = {
   tag: { label: 'Gắn tag sản phẩm', icon: 'sell' },
   plan: { label: 'Lập kế hoạch', icon: 'event_note' },
   address: { label: 'Đọc đơn GHN', icon: 'local_shipping' },
+  inventory: { label: 'Đọc ảnh tồn kho', icon: 'warehouse' },
 };
 
 const mapWorker = (w) => ({

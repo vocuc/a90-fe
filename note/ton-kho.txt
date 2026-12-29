@@ -1,0 +1,21 @@
+QUẢN LÝ TỒN KHO (2026-12-29)
+======================================================================
+Trạng thái: đã code trên máy, CHƯA commit / migrate / deploy.
+
+1. NGƯỜI DÙNG CHỐT
+- Trang riêng trên A51: xem ảnh trong kho, tải thêm ảnh. KHÔNG liên quan đơn GHN. Chưa gắn sản phẩm (product_id = 0).
+- Mỗi ảnh = 1 đôi, kèm tờ giấy viết tay: hàng trên "ô - size", dưới gạch là SKU ("01 - 36 / 01" = ô 01, size 36, SKU 01).
+- Worker điều phối chạy skill đọc ảnh rồi gắn hashtag: #o01 #size36 #sku01.
+- SKU là duy nhất: trùng thì đánh dấu và hiện ở trang tồn kho để sửa (vẫn lưu cả 2 ảnh). Lọc được theo size.
+
+2. BACKEND (bảng product_inventories, app/Services/Inventory, API: đầu file src/api/inventory.js)
+- slot / size / sku dạng chữ, giữ số 0 ở đầu. Hashtag và trùng SKU tính lúc xem, không lưu.
+- Trùng SKU chỉ so các đôi còn trong kho (sold_at null) của cùng shop.
+- read_status: reading (chờ / đang đọc) | done | review (thiếu số, máy không chắc, size ngoài 34-45, máy lỗi; lý do ở read_note).
+- Mỗi ảnh 1 việc worker_jobs type inventory. Worker tắt thì ảnh nằm chờ (không gọi Claude API). Bỏ dở 3 lần -> review.
+- Chủ shop sửa tay: việc đọc còn dở bị thay, máy không ghi đè.
+
+3. FLOWKIT: dieu-phoi/handlers/inventory.py, skill .claude/skills/doc-ton-kho. .env: SLOTS_INVENTORY (mặc định 2),
+   CLAUDE_MODEL_INVENTORY (claude-sonnet-5-5), CLAUDE_TIMEOUT_INVENTORY (200 giây).
+
+4. DEPLOY: backend (php artisan migrate) -> frontend -> khởi động lại worker điều phối.

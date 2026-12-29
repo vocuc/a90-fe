@@ -51,6 +51,8 @@ export default function ToolsPage() {
     { to: '/account/history', icon: 'receipt_long', title: 'Lịch sử tạo ảnh', description: 'Xem lại các lượt tạo và tải ảnh kết quả' },
     { to: '/seller/creatives', icon: 'inventory_2', title: 'Quản lý Creative', description: 'Tạo, sửa và đăng bán mẫu AI Creative', locked: noShop },
     { to: '/seller/items', icon: 'shopping_bag', title: 'Quản lý sản phẩm', description: 'Sản phẩm dùng để tạo ảnh theo lô tự động', locked: noShop },
+    // note/ton-kho.txt
+    { to: '/seller/inventory', icon: 'warehouse', title: 'Quản lý tồn kho', description: 'Ảnh giày trong kho, tìm theo size, SKU và số ô', locked: noShop },
     { to: '/seller/settings', icon: 'tune', title: 'Quản lý cửa hàng', description: 'Tên cửa hàng, ảnh đại diện và ảnh bìa' },
     // note/quan-ly-video-template.txt
     { to: '/seller/video-templates', icon: 'movie', title: 'Quản lý video template', description: 'Tên và video TikTok mẫu của từng template', locked: noShop },
