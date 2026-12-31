@@ -100,6 +100,7 @@ export default function InventoryPage() {
   const queryClient = useQueryClient();
   const { hasProfile, meLoaded } = useCreatorProfile();
   const inputRef = useRef(null);
+  const moreRef = useRef(null);
   const [view, setView] = useState('stock');
   const [brands, setBrands] = useState([]);
   const [sizes, setSizes] = useState([]);
@@ -118,7 +119,7 @@ export default function InventoryPage() {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData } = useInfiniteQuery({
     queryKey: [...INVENTORY_KEY, view, brands, sizes, q],
     queryFn: ({ pageParam }) => listInventories({ page: pageParam, view, brands, sizes, q }),
     initialPageParam: 1,
@@ -127,6 +128,14 @@ export default function InventoryPage() {
     enabled: hasProfile,
     refetchInterval: (query) => (query.state.data?.pages[0]?.counts.reading ? POLL_INTERVAL : false),
   });
+  // Cuộn gần cuối thì tải tiếp; tải lỗi thì dừng, chờ bấm "Thử lại"
+  const canLoadMore = hasNextPage && !isFetchingNextPage && !isFetchNextPageError && !isPlaceholderData;
+  useEffect(() => {
+    if (!canLoadMore || !moreRef.current) return undefined;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && fetchNextPage(), { rootMargin: '400px' });
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [canLoadMore, fetchNextPage]);
   const latest = data?.pages[0];
   const counts = latest?.counts;
   // Thêm ảnh lúc đang mở trang sau có thể làm 1 đôi hiện ở 2 trang
@@ -311,7 +320,7 @@ export default function InventoryPage() {
                 <span className="text-xs font-bold text-on-surface">Thương hiệu</span>
                 {brandOptions.map((b) => (
                   <button key={b.brand} type="button" aria-pressed={brands.includes(b.brand)} onClick={() => toggleBrand(b.brand)} className={chipCls(brands.includes(b.brand))}>
-                    {b.brand} <span className="opacity-75">({b.count})</span>
+                    <span className="uppercase">{b.brand}</span> <span className="opacity-75">({b.count})</span>
                   </button>
                 ))}
                 {!!brands.length && (
@@ -363,14 +372,15 @@ export default function InventoryPage() {
               </ul>
             )}
             {hasNextPage && (
-              <button
-                type="button"
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="mx-auto flex h-9 items-center rounded-lg px-4 text-sm font-bold text-primary hover:bg-surface-container disabled:opacity-60"
-              >
-                {isFetchingNextPage ? 'Đang tải...' : 'Xem thêm'}
-              </button>
+              <div ref={moreRef} className="flex h-9 items-center justify-center text-sm text-on-surface-variant">
+                {isFetchNextPageError && !isFetchingNextPage ? (
+                  <button type="button" onClick={() => fetchNextPage()} className="font-bold text-primary hover:underline">
+                    Chưa tải thêm được. Thử lại
+                  </button>
+                ) : (
+                  <Icon name="progress_activity" className="animate-spin text-xl" />
+                )}
+              </div>
             )}
           </>
         )}
