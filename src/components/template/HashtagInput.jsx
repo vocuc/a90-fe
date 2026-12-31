@@ -9,6 +9,7 @@ import { MAX_HASHTAGS, MAX_HASHTAG_LENGTH, cleanHashtag, hashtagError, hashtagSl
  * lowercase: tự chuyển chữ hoa thành chữ thường ngay khi gõ / dán / chọn gợi ý (dùng ở trang đăng bài).
  * quickPicks: (chữ đang gõ) => tên hashtag hiện thành nút bấm dưới ô nhập (hashtag đã dùng ở trang đăng bài).
  * remoteSuggest: false để tắt danh sách gợi ý xổ xuống từ GET /hashtags.
+ * label / placeholder: tên và ví dụ của ô nhập (vd nhãn thương hiệu ở trang Tồn kho).
  * max: số hashtag tối đa (mặc định như Creative; kho hashtag của shop cho nhiều hơn).
  */
 export default function HashtagInput({
@@ -20,6 +21,8 @@ export default function HashtagInput({
   quickPicks,
   remoteSuggest = true,
   max = MAX_HASHTAGS,
+  label = 'Hashtag',
+  placeholder = 'Ví dụ: chandung, studio, thoitrang',
 }) {
   const id = useId();
   const [text, setText] = useState('');
@@ -94,7 +97,7 @@ export default function HashtagInput({
   return (
     <div>
       <label htmlFor={id} className="mb-1 flex items-center justify-between text-xs font-semibold text-on-surface">
-        <span>Hashtag</span>
+        <span>{label}</span>
         <span className="font-normal text-outline">
           {value.length}/{max}
         </span>
@@ -144,7 +147,7 @@ export default function HashtagInput({
                 setFocused(false);
                 if (text.trim()) commit();
               }}
-              placeholder={value.length ? 'Thêm hashtag...' : 'Ví dụ: chandung, studio, thoitrang'}
+              placeholder={value.length ? `Thêm ${label.toLowerCase()}...` : placeholder}
               aria-invalid={!!shownError}
               role="combobox"
               aria-expanded={suggestions.length > 0}

@@ -4,11 +4,13 @@ import { Link } from 'react-router-dom';
 import useSeo from '../hooks/useSeo';
 import Icon from '../components/common/Icon';
 import BackButton from '../components/common/BackButton';
+import ActionBar from '../components/common/ActionBar';
 import CoverImage from '../components/common/CoverImage';
 import { EmptyState, ErrorState, Skeleton } from '../components/common/Feedback';
+import BrandInput from '../components/inventory/BrandInput';
 import InventoryDialog from '../components/inventory/InventoryDialog';
 import { useCreatorProfile } from '../hooks/creatorQueries';
-import { IMAGE_MAX_MB, IMAGE_TYPES, INVENTORY_KEY, READ_STATUS, listInventories, uploadInventory } from '../api/inventory';
+import { IMAGE_MAX_MB, IMAGE_TYPES, INVENTORY_KEY, NO_BRAND, READ_STATUS, addInventoryBrands, listInventories, uploadInventory } from '../api/inventory';
 
 const POLL_INTERVAL = 4000;
 const SEARCH_DELAY = 300;
@@ -30,20 +32,42 @@ const chipCls = (active) =>
     active ? 'bg-primary text-on-primary' : 'bg-surface-container text-primary hover:bg-primary-fixed/60'
   }`;
 
-function InventoryCard({ item, onOpen, onTag }) {
+/** selected: null = xem bình thường; true / false = đang chọn ảnh để thêm nhãn (bấm ảnh là chọn / bỏ chọn). */
+function InventoryCard({ item, selected, onOpen, onTag }) {
   const reading = item.readStatus === READ_STATUS.READING;
-  const border = item.isDuplicate ? 'border-error' : item.readStatus === READ_STATUS.REVIEW ? 'border-amber-300' : 'border-outline-variant/40';
+  const border = selected ? 'border-primary ring-2 ring-primary' : item.isDuplicate ? 'border-error' : item.readStatus === READ_STATUS.REVIEW ? 'border-amber-300' : 'border-outline-variant/40';
   return (
     <li className={`overflow-hidden rounded-2xl border ${border} bg-surface-container-lowest`}>
-      <button type="button" onClick={onOpen} className="relative block aspect-[3/4] w-full bg-surface-container" aria-label={`Xem ảnh SKU ${item.sku || 'chưa có'}`}>
+      <button type="button" onClick={onOpen}
+        aria-pressed={selected ?? undefined}
+        className="relative block aspect-[3/4] w-full bg-surface-container"
+        aria-label={`${selected === null ? 'Xem' : 'Chọn'} ảnh SKU ${item.sku || 'chưa có'}`}
+      >
         <CoverImage src={item.thumbUrl} alt="" className={`size-full ${item.soldAt ? 'opacity-60' : ''}`} />
         <span className="absolute left-2 top-2 flex flex-col items-start gap-1 text-[11px] font-bold">
           {item.isDuplicate && <span className="rounded-md bg-error px-1.5 py-0.5 text-on-error">Trùng SKU {item.sku}</span>}
           {item.readStatus === READ_STATUS.REVIEW && <span className="rounded-md bg-amber-400 px-1.5 py-0.5 text-black">Cần xem lại</span>}
           {item.soldAt && <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-white">Đã bán</span>}
         </span>
+        {selected !== null && (
+          <span className={`absolute right-2 top-2 flex size-7 items-center justify-center rounded-full border-2 border-white shadow ${selected ? 'bg-primary text-on-primary' : 'bg-black/30'}`}>
+            {selected && <Icon name="check" className="text-lg" />}
+          </span>
+        )}
       </button>
       <div className="space-y-1 p-2.5">
+        <p className="flex flex-wrap gap-x-1.5">
+          {item.brands.map((brand) => (
+            <button
+              key={brand}
+              type="button"
+              onClick={() => onTag(`#${brand}`)}
+              className={`py-0.5 text-xs font-bold hover:underline ${brand === NO_BRAND ? 'text-outline' : 'text-primary'}`}
+            >
+              #{brand}
+            </button>
+          ))}
+        </p>
         {reading ? (
           <p className="flex items-center gap-1 text-xs font-semibold text-on-surface-variant">
             <Icon name="progress_activity" className="animate-spin text-base" />
@@ -70,17 +94,22 @@ function InventoryCard({ item, onOpen, onTag }) {
   );
 }
 
-/** /seller/inventory (Công cụ > Quản lý tồn kho): ảnh giày trong kho, tải thêm ảnh, trùng SKU, lọc size (note/ton-kho.txt). */
+/** /seller/inventory (Công cụ > Quản lý tồn kho): ảnh giày trong kho, tải thêm ảnh, trùng SKU, nhãn thương hiệu, lọc thương hiệu / size (note/ton-kho.txt). */
 export default function InventoryPage() {
   useSeo({ title: 'Quản lý tồn kho', noindex: true });
   const queryClient = useQueryClient();
   const { hasProfile, meLoaded } = useCreatorProfile();
   const inputRef = useRef(null);
   const [view, setView] = useState('stock');
+  const [brands, setBrands] = useState([]);
   const [sizes, setSizes] = useState([]);
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [openItem, setOpenItem] = useState(null);
+  const [picked, setPicked] = useState(null); // null = không chọn; [id] = đang chọn ảnh để thêm nhãn
+  const [newBrands, setNewBrands] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
   const [upload, setUpload] = useState(null); // { done, total }
   const [failed, setFailed] = useState([]); // [{ name, message }]
 
@@ -90,8 +119,8 @@ export default function InventoryPage() {
   }, [text]);
 
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: [...INVENTORY_KEY, view, sizes, q],
-    queryFn: ({ pageParam }) => listInventories({ page: pageParam, view, sizes, q }),
+    queryKey: [...INVENTORY_KEY, view, brands, sizes, q],
+    queryFn: ({ pageParam }) => listInventories({ page: pageParam, view, brands, sizes, q }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.lastPage ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
@@ -104,6 +133,11 @@ export default function InventoryPage() {
   const items = data ? [...new Map(data.pages.flatMap((p) => p.items).map((i) => [i.id, i])).values()] : null;
   // Size đang chọn mà vừa hết hàng vẫn hiện để bỏ chọn được
   const sizeOptions = [...(latest?.sizes ?? []), ...sizes.filter((s) => !latest?.sizes.some((o) => o.size === s)).map((size) => ({ size, count: 0 }))];
+  const brandOptions = [
+    ...(latest?.brands ?? []),
+    ...brands.filter((b) => !latest?.brands.some((o) => o.brand === b)).map((brand) => ({ brand, count: 0 })),
+  ];
+  const knownBrands = (latest?.brands ?? []).map((b) => b.brand);
   const reload = useCallback(() => queryClient.invalidateQueries({ queryKey: INVENTORY_KEY }), [queryClient]);
   const closeDialog = useCallback(() => setOpenItem(null), []);
 
@@ -131,6 +165,36 @@ export default function InventoryPage() {
     reload();
   };
 
+  const toggleBrand = (brand) => setBrands((prev) => (prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]));
+  const togglePicked = (id) => setPicked((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
+  const allPicked = !!picked && !!items?.length && items.every((i) => picked.includes(i.id));
+  const togglePickAll = () => {
+    const ids = items.map((i) => i.id);
+    setPicked((prev) => (allPicked ? prev.filter((id) => !ids.includes(id)) : [...new Set([...prev, ...ids])]));
+  };
+  const stopPicking = () => {
+    setPicked(null);
+    setNewBrands([]);
+    setSaveError(null);
+  };
+  const saveBrands = async () => {
+    if (!newBrands.length) {
+      setSaveError('Nhập ít nhất 1 nhãn.');
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await addInventoryBrands(picked, newBrands);
+      stopPicking();
+      reload();
+    } catch (err) {
+      setSaveError(Object.values(err.errors ?? {})[0] ?? err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const toggleSize = (size) => setSizes((prev) => (prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]));
 
   const addButton = (
@@ -149,8 +213,22 @@ export default function InventoryPage() {
     <>
       <header className="sticky top-[60px] z-30 flex items-center gap-2 border-b border-surface-container bg-surface-container-lowest/90 px-2 py-2 backdrop-blur-md">
         <BackButton fallback="/tools" label="Quay lại" className="flex size-9 items-center justify-center rounded-full hover:bg-surface-container" />
-        <h1 className="flex-1 text-base font-bold text-on-surface">Quản lý tồn kho</h1>
-        {hasProfile && <span className="mr-2">{addButton}</span>}
+        <h1 className="min-w-0 flex-1 truncate text-base font-bold text-on-surface">Quản lý tồn kho</h1>
+        {hasProfile && (
+          <span className="mr-2 flex shrink-0 gap-2">
+            <button
+              type="button"
+              aria-pressed={!!picked}
+              onClick={() => (picked ? stopPicking() : setPicked([]))}
+              disabled={saving}
+              className="flex h-8 items-center gap-1 rounded-lg border border-outline-variant/50 px-3 text-xs font-bold text-primary hover:bg-surface-container disabled:opacity-60"
+            >
+              <Icon name={picked ? 'close' : 'new_label'} className="text-base" />
+              {picked ? 'Huỷ' : 'Thêm nhãn'}
+            </button>
+            {!picked && addButton}
+          </span>
+        )}
         <input
           ref={inputRef}
           type="file"
@@ -192,6 +270,7 @@ export default function InventoryPage() {
                 type="button"
                 onClick={() => {
                   setView('duplicate');
+                  setBrands([]);
                   setSizes([]);
                   setText('');
                 }}
@@ -222,11 +301,26 @@ export default function InventoryPage() {
                 maxLength={100}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Tìm SKU, số ô hoặc #sku01"
+                placeholder="Tìm thương hiệu, SKU, số ô"
                 aria-label="Tìm trong tồn kho"
                 className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm font-medium text-on-surface placeholder:text-outline focus:outline-none focus:ring-0"
               />
             </label>
+            {!!brandOptions.length && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo thương hiệu">
+                <span className="text-xs font-bold text-on-surface">Thương hiệu</span>
+                {brandOptions.map((b) => (
+                  <button key={b.brand} type="button" aria-pressed={brands.includes(b.brand)} onClick={() => toggleBrand(b.brand)} className={chipCls(brands.includes(b.brand))}>
+                    {b.brand} <span className="opacity-75">({b.count})</span>
+                  </button>
+                ))}
+                {!!brands.length && (
+                  <button type="button" onClick={() => setBrands([])} className="px-1 py-1.5 text-xs font-bold text-primary hover:underline">
+                    Bỏ lọc
+                  </button>
+                )}
+              </div>
+            )}
             {!!sizeOptions.length && (
               <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo size">
                 <span className="text-xs font-bold text-on-surface">Size</span>
@@ -252,13 +346,19 @@ export default function InventoryPage() {
                 ))}
               </div>
             ) : !items.length ? (
-              <EmptyState icon="inventory_2" message={q || sizes.length ? 'Không có đôi nào khớp bộ lọc.' : EMPTY[view]}>
-                {view === 'stock' && !q && !sizes.length && <div className="mt-2">{addButton}</div>}
+              <EmptyState icon="inventory_2" message={q || brands.length || sizes.length ? 'Không có đôi nào khớp bộ lọc.' : EMPTY[view]}>
+                {view === 'stock' && !q && !brands.length && !sizes.length && !picked && <div className="mt-2">{addButton}</div>}
               </EmptyState>
             ) : (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {items.map((item) => (
-                  <InventoryCard key={item.id} item={item} onOpen={() => setOpenItem(item)} onTag={setText} />
+                  <InventoryCard
+                    key={item.id}
+                    item={item}
+                    selected={picked ? picked.includes(item.id) : null}
+                    onOpen={() => (picked ? togglePicked(item.id) : setOpenItem(item))}
+                    onTag={(tag) => (picked ? togglePicked(item.id) : setText(tag))}
+                  />
                 ))}
               </ul>
             )}
@@ -275,7 +375,29 @@ export default function InventoryPage() {
           </>
         )}
       </section>
-      {openItem && <InventoryDialog key={openItem.id} item={openItem} onClose={closeDialog} onChanged={reload} />}
+      {picked && (
+        <ActionBar
+          top={<BrandInput value={newBrands} onChange={setNewBrands} known={knownBrands} />}
+          summary={
+            <>
+              <b className="block text-on-surface">{picked.length ? `Đã chọn ${picked.length} ảnh` : 'Bấm vào ảnh để chọn'}</b>
+              {!!items?.length && (
+                <button type="button" onClick={togglePickAll} className="py-0.5 font-bold text-primary hover:underline">
+                  {allPicked ? 'Bỏ chọn hết' : 'Chọn hết ảnh đang hiện'}
+                </button>
+              )}
+            </>
+          }
+          error={saveError}
+          disabled={!picked.length}
+          loading={saving}
+          loadingText="Đang lưu..."
+          onSubmit={saveBrands}
+          icon="save"
+          label="Lưu lại"
+        />
+      )}
+      {openItem && <InventoryDialog key={openItem.id} item={openItem} knownBrands={knownBrands} onClose={closeDialog} onChanged={reload} />}
     </>
   );
 }
